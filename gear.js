@@ -49,7 +49,7 @@ const Gear = (() => {
     spots.sort((a, b) => b[0] - a[0]); const took = []; for (const s of spots) { if (took.length >= n) break; if (took.every(o => Math.hypot(o[1] - s[1], o[2] - s[2]) > r * 1.3)) took.push(s); } return took;
   }
   function slipper(g, dt) {
-    const L = lvl(g, "slipper"), more = []; for (const c of g.smacks) if ((c.in -= dt) <= 0) { const dmg = L >= 5 ? 22 : 10; say(g, "smack", c.x, c.y, { r: c.r, bounce: !!c.bounce }); near(g, c.x, c.y, c.r, b => hurt(g, b, c.bounce ? dmg * .55 : dmg, "slipper")); c.done = true; if (g.who === "grandma" && !c.bounce) for (const s of bunches(g, c.x, c.y, 3, c.r, 1, .9)) { more.push({ x: s[1], y: s[2], r: c.r, in: .24, bounce: true }); say(g, "raise", s[1], s[2], { r: c.r, from: [c.x, c.y] }); } }
+    const L = lvl(g, "slipper"), more = []; for (const c of g.smacks) if ((c.in -= dt) <= 0) { const dmg = L >= 5 ? 22 : 10; say(g, "smack", c.x, c.y, { r: c.r, bounce: !!c.bounce }); near(g, c.x, c.y, c.r, b => hurt(g, b, c.bounce ? dmg * .55 : dmg, "slipper")); c.done = true; if (g.who === "grandma" && !c.bounce) for (const s of bunches(g, c.x, c.y, 3, c.r, 1, .9)) { more.push({ x: s[1], y: s[2], r: c.r, in: .24, bounce: true, from: [c.x, c.y] }); say(g, "raise", s[1], s[2], { r: c.r, from: [c.x, c.y] }); } }
     if (g.smacks.length) g.smacks = g.smacks.filter(c => !c.done).concat(more);
     if (!L || !ready(g, "slipper", L >= 3 ? 1.7 : 2.5, dt)) return; const r = L >= 5 ? 1.15 : L >= 2 ? .9 : .65, storm = lvl(g, "rain"), got = bunches(g, g.x, g.y, 3.2, r, storm ? 4 : L >= 4 ? 2 : 1);
     got.forEach((s, i) => { g.smacks.push({ x: s[1], y: s[2], r, in: .22 + (storm ? 0 : i * .28) }); say(g, "raise", s[1], s[2], { r }); }); if (!got.length) g.cd.slipper = .25;
