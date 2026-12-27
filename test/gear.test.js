@@ -76,3 +76,19 @@ test("skipping: twice a night, gives a little blood, takes no card", () => {
 });
 test("after skipping, the next pick that is waiting comes up", () => { const g = offered(); g.gift = 1; N.skip(g); assert.ok(g.choices); assert.strictEqual(g.why, "gift"); });
 test("no other cards and no skipping while nothing is offered", () => { const g = N.start({ seed: 3 }); assert.ok(!N.canReroll(g)); assert.ok(!N.reroll(g)); assert.ok(!N.skip(g)); assert.strictEqual(g.rolls, 3); assert.strictEqual(g.skips, 2); });
+
+// ---------- which big forms can still be made ----------
+const carrying = gear => { const g = N.start({ seed: 5, who: "electrician" }); g.gear = gear; return g; };
+test("a big form whose partner is a weapon is out of reach once four other weapons are carried", () => {
+  const full = carrying({ racket: 5, net: 5, plate: 5, coil: 3 }); assert.ok(!N.reachable(full, "storm", "coil")); assert.ok(N.reachable(full, "band", "tea")); assert.ok(N.reachable(full, "canopy", "blanket"));
+  const three = carrying({ racket: 5, net: 5, coil: 3 }); assert.ok(N.reachable(three, "storm", "coil")); assert.ok(N.reachable(three, "storm", "fan")); assert.ok(!N.reachable(three, "cyclone", "vacuum")); assert.ok(N.reachable(three, "band", "plate"));
+});
+test("a partner promises nothing for weapons that cannot come any more", () => {
+  const g = carrying({ racket: 5, net: 5, plate: 5, coil: 5, blanket: 3, tea: 3 }); for (const b of ["lizard", "vampires"]) assert.ok(!N.reachable(g, b, "straw")); for (const b of ["rain", "steam"]) assert.ok(!N.reachable(g, b, "chilli"));
+});
+test("three other things carried: a weapon whose partner is missing leads nowhere", () => { const g = carrying({ racket: 5, blanket: 1, tea: 1, straw: 1 }); assert.ok(!N.reachable(g, "rain", "slipper")); assert.ok(N.reachable(g, "lizard", "gecko")); assert.ok(N.reachable(g, "lamps", "candle")); });
+test("weapons that are not open yet are never promised", () => { const g = N.start({ seed: 5, shut: ["net", "vacuum"] }); g.gear = { coil: 1 }; assert.ok(!N.reachable(g, "canopy", "blanket")); assert.ok(N.reachable(g, "lamps", "blanket")); assert.ok(!N.reachable(g, "cyclone", "fan")); g.gear.net = 1; assert.ok(N.reachable(g, "canopy", "blanket")); });
+test("what is called reachable really can be picked up, and what is not cannot", () => {
+  for (let s = 1; s <= 60; s++) { const g = N.start({ seed: s, who: "guard" }); for (let i = 0; i < s % 14; i++) N.take(g, N.offer(g)[0]);
+    for (const k of N.offer(g)) for (const b of N.BIG) { if (!(k in N.GEAR[b].needs) || g.gear[b]) continue; const h = { ...g, gear: { ...g.gear } }; N.take(h, k); let ok = true; for (const n of Object.keys(N.GEAR[b].needs)) { if (h.gear[n]) continue; if (N.pool(h).some(([q]) => q === n)) N.take(h, n); else ok = false; } assert.strictEqual(N.reachable(g, b, k), ok, `seed ${s}: ${b} with ${k}, carrying ${Object.keys(g.gear)}`); } }
+});

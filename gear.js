@@ -131,7 +131,11 @@ const Gear = (() => {
     for (const bag of [all.filter(([k]) => !not.includes(k)), all.filter(([k]) => not.includes(k))]) while (out.length < 3 && bag.length) { let r = g.rnd() * bag.reduce((a, b) => a + b[1], 0), i = 0; while ((r -= bag[i][1]) > 0 && i < bag.length - 1) i++; out.push(bag.splice(i, 1)[0][0]); }
     return out.length ? out : ["water"];
   }
+  function reachable(g, b, k) {   // can big form b still be made once you take k? A fifth weapon or a fourth other thing never comes up
+    const has = n => n === k || lvl(g, n) > 0, left = Object.keys(GEAR[b].needs).filter(n => !has(n)), fits = (list, max) => left.filter(n => list.includes(n)).length <= max - list.filter(has).length;
+    return !left.some(n => g.shut.includes(n)) && fits(WEAPONS, SLOTS) && fits(REST, SLOTS2);
+  }
   function take(g, k) { if (k === "water") g.hp = Math.min(g.hpMax, g.hp + 30); else g.gear[k] = lvl(g, k) + 1; if (k === "blanket") { g.hpMax += 15; g.hp += 15; } }
-  return { GEAR, WEAPONS, REST, BIG, SLOTS, SLOTS2, link, run, lvl, pace, pool, offer, take, fanReach, fanWide, candleRing, candleHeat };
+  return { GEAR, WEAPONS, REST, BIG, SLOTS, SLOTS2, link, run, lvl, pace, pool, offer, reachable, take, fanReach, fanWide, candleRing, candleHeat };
 })();
 if (typeof module !== "undefined") module.exports = Gear;
