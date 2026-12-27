@@ -7,9 +7,10 @@ const Draw = (() => {
   let cv, ctx, g = null, mode = 'wait', w = 1, h = 1, P = 100, camX = 15, camY = 10, quality = 1, shake = 0, pw = 1, dawn = 0, red = 0, time = 0, soak = 0, flare = 0, settle = 0;
 
   // ---------- pictures ----------
+  async function fetched(src, tries = 3) { for (;;) { const i = new Image; i.src = src; try { await i.decode(); return i; } catch { if (!--tries) throw new Error(src); await new Promise(r => setTimeout(r, 600)); } } }   // a weak connection gets two more chances
   async function load(canvas, progress) {
     cv = canvas; ctx = cv.getContext('2d', { alpha: false }); const all = Object.entries(PICS.files), weak = matchMedia('(pointer:coarse)').matches; let n = 0;
-    await Promise.all(all.map(async ([k, f]) => { const i = new Image; i.src = 'pics/' + f; await i.decode(); const big = i.naturalWidth > 2000 && /^(roof|wet)_/.test(k); I[k] = await createImageBitmap(i, weak && big ? { resizeWidth: Math.round(i.naturalWidth * .62), resizeHeight: Math.round(i.naturalHeight * .62), resizeQuality: 'high' } : {}); progress(++n / all.length); }));
+    await Promise.all(all.map(async ([k, f]) => { const i = await fetched('pics/' + f), big = i.naturalWidth > 2000 && /^(roof|wet)_/.test(k); I[k] = await createImageBitmap(i, weak && big ? { resizeWidth: Math.round(i.naturalWidth * .62), resizeHeight: Math.round(i.naturalHeight * .62), resizeQuality: 'high' } : {}); progress(++n / all.length); }));
   }
   // light: colours that the neutral pictures are multiplied by. 0 is moon only, LV-1 is right under a bulb
   const LV = 6, MOON = [.30, .40, .62], WARM = [.95, .56, .26], DAY = [1, .80, .62];
@@ -19,7 +20,8 @@ const Draw = (() => {
   function blob(size, stops) { const c = make(size, size), x = c.getContext('2d'), r = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); for (const [p, col] of stops) r.addColorStop(p, col); x.fillStyle = r; x.fillRect(0, 0, size, size); return c; }
   function bead(c1, c2, c3) { const c = make(48, 48), x = c.getContext('2d'); let r = x.createRadialGradient(24, 24, 0, 24, 24, 24); r.addColorStop(0, c3); r.addColorStop(1, 'transparent'); x.fillStyle = r; x.fillRect(0, 0, 48, 48); r = x.createRadialGradient(21, 20, 1, 24, 24, 9); r.addColorStop(0, c1); r.addColorStop(1, c2); x.fillStyle = r; x.beginPath(); x.ellipse(24, 25, 8.5, 7, 0, 0, TAU); x.fill(); x.fillStyle = '#fffc'; x.beginPath(); x.ellipse(21, 21.5, 2.2, 1.4, -.5, 0, TAU); x.fill(); return c; }
   function noise(size, lo, gain) { const c = make(size, size), x = c.getContext('2d'), d = x.createImageData(size, size), N = [8, 16, 32, 64].map(n => [n, Array.from({ length: n * n }, Math.random)]); for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { let v = 0, a = .5; for (const [n, q] of N) { const u = i / size * n, s = j / size * n, p = u | 0, r = s | 0, e = u - p, f = s - r, E = e * e * (3 - 2 * e), F = f * f * (3 - 2 * f), A = (b, c) => q[(c % n) * n + b % n]; v += a * mix(mix(A(p, r), A(p + 1, r), E), mix(A(p, r + 1), A(p + 1, r + 1), E), F); a *= .55; } d.data[(j * size + i) * 4 + 3] = clamp((v - lo) * gain, 0, 1) * 255; } x.putImageData(d, 0, 0); return c; }
-  function prepare() {
+  function prepare() {   // once at the start, and again when the graphics card forgot everything
+    WIRES.length = BULBS.length = 0;
     for (const n of ['bugs', 'racket', 'slipper']) { sheets[n] = []; for (let i = 0; i < LV; i++) sheets[n].push(dye(I[n], css(shade(i / (LV - 1))))); sheets[n].push(dye(I[n], css(DAY))); sheets[n].push(I[n]); } sheets.dead = dye(I.bugs, '#6e5c52');
     for (const [[x0, y0], [x1, y1]] of PICS.strings) { const wire = []; for (let i = 0; i <= 40; i++) { const t = i / 40; wire.push([mix(x0, x1, t), mix(y0, y1, t), PICS.high - .3 * Math.abs(Math.sin(t * TAU))]); } WIRES.push(wire); for (let i = 0; i < PICS.each; i++) { const t = (i + .5) / PICS.each; BULBS.push({ x: mix(x0, x1, t), y: mix(y0, y1, t), z: PICS.high - .3 * Math.abs(Math.sin(t * TAU)), ph: rnd(9) }); } }
     lamp = new Float32Array(GX * GY); for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) { const x = (i + .5) * CELL, y = (j + .5) * CELL; let s = 0; for (const b of BULBS) s += Math.pow(1 + ((x - b.x) ** 2 + (y - b.y) ** 2) / 3.2, -1.5); lamp[j * GX + i] = Math.min(1, .10 + s); }

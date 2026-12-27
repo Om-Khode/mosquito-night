@@ -134,7 +134,8 @@ h1 { font-weight: 900; font-size: clamp(50px, min(7.4vw, 11vh), 98px); line-heig
 #by i { height: 9px; border-radius: 5px; background: var(--bulb); display: block; min-width: 2px; }
 #by s { text-decoration: none; text-align: right; color: var(--moon); font-variant-numeric: tabular-nums; }
 .btns { display: flex; gap: 12px; flex-wrap: wrap; }
-#wait { position: fixed; inset: 0; display: grid; place-items: center; background: var(--night); font-weight: 600; }
+#wait { position: fixed; inset: 0; display: grid; place-items: center; background: var(--night); font-weight: 600; text-align: center; padding: 20px; }
+#wait p { margin-bottom: 18px; }
 
 @media (pointer: coarse) { #shake { width: 104px; height: 104px; right: 18px; bottom: calc(34px + env(safe-area-inset-bottom)); } #shake img { width: 74px; height: 74px; margin: 0; } #shake span { display: none; } }
 @media (max-width: 760px) {
