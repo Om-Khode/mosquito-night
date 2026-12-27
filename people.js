@@ -7,7 +7,7 @@ const People = (() => {
     electrician: { name: "Electrician", first: "racket", speed: 1, text: "Much stronger in the dark. Can switch off the power at the box on the wall whenever he likes." },
     sweet: { name: "Sweet blood", first: "plate", speed: 1, flow: 2, bite: 1.7, text: "They love this one: bites cost more blood, and twice as many come. So twice the drops and twice the levels." },
   };
-  const NAP = 5, SETTLED = 1, DARK = { haste: .8, force: 1.3 };   // blood a second while napping; seconds of standing still before Grandma gets going
+  const NAP = 5, SETTLED = 1, DARK = { haste: .84, force: 1.25 };   // blood a second while napping; seconds of standing still before Grandma gets going
   function tick(g, dt) {   // runs once a step, before the weapons. g.haste: time between two uses of a weapon is multiplied by it. g.force: everything hits harder by it
     g.rest = g.moving || Math.hypot(g.slide[0], g.slide[1]) > 1 ? 0 : g.rest + dt; g.haste = g.force = 1; g.napping = false;
     if (g.who === "sleeper" && g.hidden && g.rest > .5) { g.napping = true; g.hp = Math.min(g.hpMax, g.hp + NAP * dt); }

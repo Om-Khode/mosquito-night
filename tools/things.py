@@ -1,5 +1,5 @@
 """New weapons and the switch box, as sheets of small pictures. Same rules as folk.py.
-Usage: python things.py <samples> <scale> [cooker net canopy bat plate vacuum ball box diya icons2]"""
+Usage: python things.py <samples> <scale> [cooker net canopy bat plate vacuum ball box diya icons2 monitor]"""
 import json, math, random, sys, time
 from studio_path import OUT, STUDIO
 import studio as S, bpy, sprites_mosquito as M
@@ -56,12 +56,26 @@ def box():
 def diya():
     e = empty(); clay = S.mat("terracotta", (.46, .17, .07), .85); oil = S.mat("oil", (.62, .38, .06), .06, Coat_Weight=1.); o = lathe(e, "dish", S.curve([(0, 0), (.030, 0), (.046, .014), (.052, .030), (.047, .031), (.040, .018), (0, .014)], 3), clay, (0, 0, 0), 40, lambda a, d, z: d * (1 + .28 * max(0, math.cos(a)) ** 8)); lathe(e, "oil", [(0, .023), (.043, .023), (.0431, .0225)], oil, (0, 0, 0), 40)
     f, l = S.flame((.052, 0, .030), 1.1, .3); f.parent = e; l.parent = e; return e
+def monitor(pose):
+    """Two metres of Bengal monitor lizard: dark, spotted pale, long neck, whip of a tail. Unit length here, drawn bigger."""
+    e = empty(); skin = S.mat("monitor", (.10, .085, .055), .62); n, l = skin.node_tree.nodes, skin.node_tree.links; geo = n.new("ShaderNodeTexCoord"); cells = n.new("ShaderNodeTexVoronoi"); cells.inputs["Scale"].default_value = 26; ramp = n.new("ShaderNodeValToRGB")
+    for i, (at, c) in enumerate(((.16, (.52, .43, .22, 1)), (.34, (.085, .070, .045, 1)))): ramp.color_ramp.elements[i].position = at; ramp.color_ramp.elements[i].color = c
+    scales = n.new("ShaderNodeTexVoronoi"); scales.inputs["Scale"].default_value = 110; bump = n.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = .5; bump.inputs["Distance"].default_value = .01; l.new(geo.outputs["Object"], cells.inputs["Vector"]); l.new(geo.outputs["Object"], scales.inputs["Vector"]); l.new(cells.outputs["Distance"], ramp.inputs["Fac"]); shader = next(q for q in n if q.type == "BSDF_PRINCIPLED"); l.new(ramp.outputs["Color"], shader.inputs["Base Color"]); l.new(scales.outputs["Distance"], bump.inputs["Height"]); l.new(bump.outputs["Normal"], shader.inputs["Normal"])
+    b = (-1, 0, 1, 0)[pose]; spine = [(.55, 0), (.49, 0), (.42, 0), (.33, b * .01), (.22, b * .03), (.08, b * .045), (-.08, b * .02), (-.20, -b * .04), (-.36, -b * .11), (-.52, -b * .09), (-.66, b * .02), (-.78, b * .10)]; rad = [.016, .034, .045, .040, .062, .080, .078, .054, .038, .025, .014, .004]
+    o = tube("body", [(x, y, .075) for x, y in spine], rad, skin, e, 22); o.scale[2] = .82; claw = S.mat("claw", (.02, .018, .015), .3); eye = S.mat("meye", (.55, .30, .04), .08)
+    for q in (-1, 1):
+        ball("eye", (.455, q * .036, .092), .012, eye, e, 12)
+        for x, a0 in ((.20, .70), (-.13, 2.35)):
+            w = a0 + b * q * (.45 if x > 0 else -.45); c, s = math.cos(w), math.sin(w) * q; k = (x + c * .11, q * .05 + s * .13, .085); f = (x + c * .15 + .05 * math.cos(a0 * .6), q * .05 + s * .23, .018); tube("leg", [(x, q * .035, .075), k, f], [.036, .027, .019], skin, e, 10)
+            for j in range(5): g = math.atan2(s, c) + (j - 2) * .42; m = (f[0] + .042 * math.cos(g), f[1] + .042 * math.sin(g), .012); tube("toe", [f, m], [.010, .008], skin, e, 6); tube("claw", [m, (m[0] + .022 * math.cos(g), m[1] + .022 * math.sin(g), .004)], [.006, .001], claw, e, 5)
+    return e
 def torch():
     e = empty(); t = S.model("vintage_flashlight"); t.parent = e; aim_model(t, Vector((0, 0, .03)), .30); return e
 
 T = {
     "cooker": lambda a, b: lay_out("cooker", [fuse(cooker())], 1, .80, 200, a, b, .10), "net": lambda a, b: lay_out("net", [fuse(net())], 1, 2.4, 330, a, b, .16), "canopy": lambda a, b: lay_out("canopy", [fuse(canopy())], 1, 3.0, 380, a, b, .82),
     "bat": lambda a, b: lay_out("bat", [fuse(bat(p)) for p in range(4)], 16, 1.45, 112, a, b), "plate": lambda a, b: lay_out("plate", [fuse(plate(k)) for k in (0, 1)], 1, .50, 120, a, b, .05), "vacuum": lambda a, b: lay_out("vacuum", [fuse(vacuum())], 16, .60, 90, a, b, .04),
+    "monitor": lambda a, b: lay_out("monitor", [fuse(monitor(p)) for p in range(4)], 16, 1.66, 210, a, b),
     "ball": lambda a, b: lay_out("ball", [fuse(clump())], 1, .86, 150, a, b), "box": lambda a, b: lay_out("box", [fuse(box())], 1, 1.7, 210, a, b, .62),
 }
 def one(name, samples, scale):

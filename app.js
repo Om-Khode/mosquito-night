@@ -10,9 +10,13 @@ try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'ob
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 
 // ---------- short messages ----------
-function say(t, ms = 1600) { if (!t) return; const n = $('#news'); n.textContent = t; n.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => n.classList.remove('on'), ms); }
+function say(t, ms = 1600, does = '') { if (!t) return; const n = $('#news'); n.textContent = t; if (does) { const s = document.createElement('small'); s.textContent = does; n.append(s); } n.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => n.classList.remove('on'), ms); }
 function hint(t) { const n = $('#tip'); if (t && n.textContent !== t) n.textContent = t; n.classList.toggle('on', !!t); }
-function events() { for (const e of g.ev.splice(0)) { Draw.react(e); Sound.react(e); if (e.k === 'news') say(e.a, 2200); else if (e.k === 'splash') say(e.a.eggs > 4.5 ? 'Jackpot' : 'Tipped over', 900); else if (e.k === 'die' && e.a.kind === 'queen') say('Got her'); else if (e.k === 'shake') { if (e.a.wet) save.knows.slide = 1; if (e.a.n) save.knows.shake = 1; } else if (e.k === 'lost' || e.k === 'sun') finish(); } }
+function events() { for (const e of g.ev.splice(0)) { Draw.react(e); Sound.react(e); if (e.k === 'news') { say(e.a.text, e.a.does ? 5200 : 2200, e.a.does); if (e.a.last) now.push({ text: e.a.text, does: e.a.does, from: g.t, last: e.a.last }); } else if (e.k === 'splash') say(e.a.eggs > 4.5 ? 'Jackpot' : 'Tipped over', 900); else if (e.k === 'die' && e.a.kind === 'queen') say('Got her'); else if (e.k === 'shake') { if (e.a.wet) save.knows.slide = 1; if (e.a.n) save.knows.shake = 1; } else if (e.k === 'lost' || e.k === 'sun') finish(); } }
+
+// what is going on right now, under the clock, with a line that runs out
+let now = [], nowOld = '';
+function showNow() { now = now.filter(n => g.t < n.from + n.last); const key = now.map(n => n.text).join(); if (key !== nowOld) { nowOld = key; $('#now').innerHTML = now.map(n => `<div title="${n.does}">${n.text}<i></i></div>`).join(''); } now.forEach((n, i) => { $('#now').children[i].lastChild.style.width = (1 - (g.t - n.from) / n.last) * 100 + '%'; }); }
 
 // ---------- the clock, a real bedside one ----------
 const SEG = [0x77, 0x24, 0x5d, 0x6d, 0x2e, 0x6b, 0x7b, 0x25, 0x7f, 0x6f], led = $('#led').getContext('2d'); let ledOld = '';
@@ -28,15 +32,18 @@ let hudOld = '';
 function hud() {
   $('#xp i').style.width = clamp(g.xp / g.need, 0, 1) * 100 + '%'; showClock(g.t, g.power); const K = Object.keys(g.gear).filter(k => k !== 'water'), key = K.map(k => k + g.gear[k]).join();
   if (key !== hudOld) { hudOld = key; $('#gear').innerHTML = K.map(k => `<div class="${GEAR[k].big ? 'big' : ''}"><img src="${icon(k)}" alt="${GEAR[k].name}"><b>${GEAR[k].big ? '' : '<i></i>'.repeat(g.gear[k])}</b></div>`).join(''); }
-  const n = g.kills.toLocaleString('en'); if ($('#kills').dataset.n !== n) { $('#kills').dataset.n = n; $('#kills').innerHTML = n + '<small>killed</small>'; }
+  showNow(); const n = g.kills.toLocaleString('en'); if ($('#kills').dataset.n !== n) { $('#kills').dataset.n = n; $('#kills').innerHTML = n + '<small>killed</small>'; }
   const s = $('#shake'), k = 1 - g.shakeIn / Rules.SHAKE; s.style.setProperty('--k', k.toFixed(3)); s.classList.toggle('ready', k >= 1); s.classList.toggle('now', k >= 1 && g.sitting >= 3);
 }
-const PAIR = {}; for (const [b, G] of Object.entries(GEAR)) if (G.big) { const [a, c] = Object.keys(G.needs); PAIR[a] = [c, b]; PAIR[c] = PAIR[c] || [a, b]; }
+function leads(k) {   // what this pick can grow into, in one or two short lines
+  const l = Rules.BIG.filter(b => k in GEAR[b].needs && !g.gear[b]), full = b => Object.keys(GEAR[b].needs)[0], other = b => Object.keys(GEAR[b].needs).find(n => n !== k), mine = l.filter(b => full(b) === k || g.gear[full(b)]);
+  if (mine.length) return mine.slice(0, 2).map(b => `Full ${GEAR[full(b)].name} and ${GEAR[Object.keys(GEAR[b].needs)[1]].name} make ${GEAR[b].name}`).join('<br>'); return l.length ? 'Goes well with ' + l.map(b => GEAR[other(b)].name).join(' and ') : '';
+}
 let cardsAt = 0;
 function cards() {
   mode = 'cards'; $('#news').classList.remove('on'); cardsAt = performance.now(); Sound.level(); $('#cards h2').textContent = { gift: 'It dropped something. Pick one.', trunk: 'In the old trunk. Pick one.' }[g.why] || 'Pick one';
   $('#row').innerHTML = g.choices.map(k => {
-    const G = GEAR[k], l = g.gear[k] || 0, p = PAIR[k], B = p && GEAR[p[1]], full = B && Object.keys(B.needs).find(n => B.needs[n] === 5), small = B && Object.keys(B.needs).find(n => n !== full), em = B && !G.big && !g.gear[p[1]] ? `Full ${GEAR[full].name} and ${GEAR[small].name} make ${B.name}` : '';
+    const G = GEAR[k], l = g.gear[k] || 0, em = G.big || k === 'water' ? '' : leads(k);
     return `<button class="card ${G.big ? 'big' : ''}"><img src="${icon(k)}" alt=""><strong>${G.name}</strong>${G.max < 9 && !G.big ? `<u>${Array.from({ length: G.max }, (_, j) => `<i class="${j < l ? 'f' : j === l ? 'n' : ''}"></i>`).join('')}</u>` : ''}<span>${k === 'water' ? G.text[0] : G.text[l]}</span>${em ? `<em>${em}</em>` : ''}</button>`;
   }).join(''); $('#cards').hidden = false; stopStick();
 }
@@ -45,7 +52,7 @@ $('#row').addEventListener('click', e => { const b = e.target.closest('.card'); 
 
 const BY = { splash: 'Tipped water', slide: 'Sliding', truck: 'Fogging truck', cat: 'The cat' };
 function finish() {
-  mode = 'over'; hint(''); const won = g.over === 'sunrise', sum = Object.values(g.by).reduce((a, b) => a + b, 0) || 1, by = Object.entries(g.by).sort((a, b) => b[1] - a[1]).filter(([, v]) => v / sum > .005), name = Rules.PEOPLE[g.who].name;
+  mode = 'over'; hint(''); now = []; showNow(); const won = g.over === 'sunrise', sum = Object.values(g.by).reduce((a, b) => a + b, 0) || 1, by = Object.entries(g.by).sort((a, b) => b[1] - a[1]).filter(([, v]) => v / sum > .005), name = Rules.PEOPLE[g.who].name;
   save.tries.push({ won, who: g.who, t: Math.round(g.t), at: spoken(g.t), level: g.level, kills: g.kills, tipped: g.tipped, opened: g.opened, seen: g.plan.filter(p => p.on).map(p => p.k), gear: Object.entries(g.gear).filter(([k]) => k !== 'water').map(([k, l]) => GEAR[k].name + (GEAR[k].big ? '' : ' ' + l)).join(', ') }); save.tries = save.tries.slice(-50); keep();
   setTimeout(() => {
     mode = 'end'; $('#end h2').textContent = won ? 'Sunrise.' : `Bitten out at ${spoken(g.t).replace(' ', '\u00a0')}`; $('#end p').textContent = won ? `${name} made it. Sleep: none. They still drank ${Math.round(g.lost)} ml.` : `They drank ${Math.round(g.lost)} ml of you. Sunrise was ${Math.ceil(Rules.NIGHT - g.t)} seconds away.`;
@@ -53,16 +60,17 @@ function finish() {
     $('#by').innerHTML = by.map(([k, v]) => `<div>${BY[k] && k !== 'splash' && k !== 'slide' ? '<span></span>' : `<img src="${icon(k)}" alt="">`}<span>${BY[k] || GEAR[k].name}</span><i style="width:${v / by[0][1] * 100}%"></i><s>${Math.round(v / sum * 100)}%</s></div>`).join(''); $('#copy').textContent = 'Copy my results'; $('#end').className = won ? 'veil won' : 'veil'; $('#end').hidden = false; $('#hud').hidden = true;
   }, won ? 4600 : 1900);
 }
-$('#copy').onclick = async () => { const t = 'Mosquito Night, test 2\n' + save.tries.map((r, i) => `Try ${i + 1}, ${Rules.PEOPLE[r.who] ? Rules.PEOPLE[r.who].name : ''}: ${r.won ? 'survived until sunrise' : `bitten out at ${r.at} (${r.t} s)`}, level ${r.level}, ${r.kills} killed, ${r.tipped} waters, ${r.opened} trunks. ${r.gear}`).join('\n'); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } $('#copy').textContent = 'Copied'; };
+$('#copy').onclick = async () => { const t = 'Mosquito Night, test 3\n' + save.tries.map((r, i) => `Try ${i + 1}, ${Rules.PEOPLE[r.who] ? Rules.PEOPLE[r.who].name : ''}: ${r.won ? 'survived until sunrise' : `bitten out at ${r.at} (${r.t} s)`}, level ${r.level}, ${r.kills} killed, ${r.tipped} waters, ${r.opened} trunk${r.opened === 1 ? '' : 's'}. ${r.gear}`).join('\n'); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } $('#copy').textContent = 'Copied'; };
 
 // ---------- start, pause ----------
-function people() { $('#who').innerHTML = Object.entries(Rules.PEOPLE).map(([k, p]) => `<button role="radio" aria-checked="${k === save.who}" data-k="${k}"><canvas width="184" height="184"></canvas><strong>${p.name}</strong><span>${p.text}</span></button>`).join(''); for (const b of $('#who').children) Draw.portrait(b.dataset.k, b.firstChild); }
-$('#who').onclick = e => { const b = e.target.closest('button'); if (!b) return; save.who = b.dataset.k; keep(); for (const o of $('#who').children) o.setAttribute('aria-checked', o === b); title(); };
+function about() { const p = Rules.PEOPLE[save.who]; $('#about').innerHTML = `<strong>${p.name}</strong><span>Starts with: ${GEAR[p.first].name}</span><p>${p.text}</p>`; }
+function people() { about(); $('#who').innerHTML = Object.entries(Rules.PEOPLE).map(([k, p]) => `<button role="radio" aria-checked="${k === save.who}" aria-label="${p.name}" data-k="${k}"><canvas width="208" height="208"></canvas></button>`).join(''); for (const b of $('#who').children) Draw.portrait(b.dataset.k, b.firstChild); }
+$('#who').onclick = e => { const b = e.target.closest('button'); if (!b) return; save.who = b.dataset.k; keep(); for (const o of $('#who').children) o.setAttribute('aria-checked', o === b); about(); title(); };
 function title() {   // the picture behind the start page
   g = Rules.start({ seed: 7, who: save.who }); g.x = 15.9; g.y = 10.6; g.face = 2.2; const wide = innerWidth > 760; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 1.6 + i * .19, b = Rules.bug(g, i % 5 === 4 ? 'tiger' : i % 3 === 2 ? 'quick' : 'gnat', g.x + Math.cos(a) * r * 1.2, g.y + Math.sin(a) * r); b.dir = a + Math.PI + .5; } Draw.reset(g, wide ? 11.3 : 15.6, wide ? 10.2 : 13.5); mode = 'title';
 }
 function home() { $('#end').hidden = $('#hud').hidden = $('#cards').hidden = true; title(); $('#start').hidden = false; }
-function begin() { Sound.start(); g = Rules.start({ seed: Math.random() * 4294967296 >>> 0, who: save.who }); Draw.reset(g); hudOld = ledOld = ''; owed = 0; $('#start').hidden = $('#end').hidden = $('#cards').hidden = true; $('#hud').hidden = false; mode = 'play'; hint(''); hud(); }
+function begin() { Sound.start(); g = Rules.start({ seed: Math.random() * 4294967296 >>> 0, who: save.who }); Draw.reset(g); hudOld = ledOld = ''; now = []; owed = 0; $('#start').hidden = $('#end').hidden = $('#cards').hidden = true; $('#hud').hidden = false; mode = 'play'; hint(''); hud(); }
 $('#go').onclick = begin; $('#again').onclick = begin; $('#other').onclick = home;
 function pause(on) { if (on && mode === 'play') { mode = 'pause'; say('Paused', 1e9); hint('Press P or tap to go on'); } else if (!on && mode === 'pause') { mode = 'play'; $('#news').classList.remove('on'); hint(''); } Sound.hush(mode === 'pause'); }
 $('#stop').onclick = e => { pause(mode !== 'pause'); e.currentTarget.blur(); }; document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
@@ -82,7 +90,8 @@ function coach() {
   const k = save.knows, near = g.water.some(q => q.full && Math.hypot(q.x - g.x, q.y - g.y) < 2), shakeWord = TOUCH ? 'Tap the blanket' : 'Press Space'; let t = '';
   if (g.t < 5 && save.tries.length < 3) t = 'Everything you own hits by itself. Just walk.'; else if (!k.shake && g.sitting >= 2 && !g.shakeIn) t = `They sit on you and drink. ${shakeWord} to shake them off.`; else if (g.tipped === 0 && g.t > 9 && g.t < 40 && !k.water) t = near ? 'Stay close to tip it over' : 'Drop signs at the edge point to standing water. Tip it over.';
   else if (!k.trunk && g.trunks.some(q => !q.open && Math.hypot(q.x - g.x, q.y - g.y) < 5)) t = 'Stand next to the trunk for three seconds. It will not be quiet.'; else if (!k.slide && k.shake && !g.shakeIn && Rules.isWet(g, g.x, g.y)) t = `Wet floor. ${shakeWord} here and you slide.`;
-  if (g.tipped > 1) k.water = 1; if (g.opened) k.trunk = 1; hint(t);
+  if (!t && g.box && !k.box && g.t > 12 && !g.box.off && !g.box.wait) t = Math.hypot(g.box.x - g.x, g.box.y - g.y) < 3 ? 'Stand at the box for a second: lights out' : 'Green sign: the power box. Dark makes you stronger.';
+  if (g.box && g.box.off) k.box = 1; if (g.tipped > 1) k.water = 1; if (g.opened) k.trunk = 1; hint(t);
 }
 
 // ---------- main loop ----------

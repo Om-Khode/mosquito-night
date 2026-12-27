@@ -178,7 +178,7 @@ const Rules = ((Gear, People) => {
     cat: (g, p) => { const left = g.rnd() < .5; g.cat = { x: left ? -1 : W + 1, y: 4 + g.rnd() * 12, dir: left ? 0 : Math.PI, run: 0, left: p.last, to: null, leap: 0 }; say(g, "cat", g.cat.x, g.cat.y); },
   }, END = { cut: g => { g.cutOn = false; }, rain: g => { g.raining = false; }, truck: g => { g.fog = null; }, wind: g => { g.gust = null; }, fire: g => { g.fire = null; }, cat: g => { g.cat = null; } };
   function surprises(g, dt) {
-    for (const p of g.plan) { if (!p.on && g.t >= p.at) { p.on = true; news(g, ...NEWS[p.k], p.last); BEGIN[p.k](g, p); } if (p.on && !p.off && g.t >= p.at + p.last) { p.off = true; END[p.k](g); } }
+    for (const p of g.plan) { if (!p.on && g.t >= p.at) { p.on = true; news(g, NEWS[p.k][0], p.k === "cut" && g.box ? "More of them come, but you are stronger in the dark." : NEWS[p.k][1], p.last); BEGIN[p.k](g, p); } if (p.on && !p.off && g.t >= p.at + p.last) { p.off = true; END[p.k](g); } }
     if (g.fog && g.tick % 2 === 0) {   // a wall of smoke rolls in from the street side
       g.fog.at += dt * 2 * 3.9; for (let i = 1; i < GX - 1; i++) { const x = g.fog.side ? W - i * CELL : i * CELL; if (x < g.fog.at) for (let j = 1; j < GY - 1; j++) { const k = j * GX + i; if (g.smoke[k] < .75) g.smoke[k] += dt * 2 * (.75 - g.smoke[k]) * 1.6; } }
     }

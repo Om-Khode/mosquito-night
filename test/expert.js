@@ -17,6 +17,7 @@ function move(S, g, m, o = {}) {   // m: what it remembers between looks. Return
   const calm = 1 / (1 + close * .12), low = g.hp / g.hpMax < .45;
   let goal = null, gd = 1e9; for (const w of g.water) if (w.full) { const d = Math.hypot(w.x - g.x, w.y - g.y) - w.eggs * 1.2; if (d < gd) { gd = d; goal = w; } }
   for (const t of g.trunks || []) if (!t.open) { const d = Math.hypot(t.x - g.x, t.y - g.y) - 4; if (!low && d < gd) { gd = d; goal = t; } }
+  if (g.box && !g.box.off && !g.box.wait && !g.cutOn && !low) { const d = Math.hypot(g.box.x - g.x, g.box.y - g.y) - 5; if (d < gd) { gd = d; goal = { x: g.box.x, y: g.box.y + .75 }; } }   // the electrician wants it dark
   // plays the chase forward: 16 first directions, each then bending left, right or not at all
   const N = Math.min(near.length, 100), bx = new Float32Array(N), by = new Float32Array(N), DT = .2, STEPS = o.steps || 9, SP = new Float32Array(N), WT = new Float32Array(N), HOW = new Uint8Array(N), AIM = new Float32Array(N); for (let k = 0; k < N; k++) { const b = near[k][0]; SP[k] = S.KIND[b.kind].speed; WT[k] = near[k][2]; HOW[k] = b.mode === "pass" ? 1 : WT[k] === 7 && (b.mode === "aim" || b.mode === "dash") ? 2 : 0; AIM[k] = b.mode === "aim" ? b.wait : 0; }
   let best = -1e9, go = [0, 0];
