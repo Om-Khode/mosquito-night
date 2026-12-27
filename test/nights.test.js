@@ -1,0 +1,2 @@
+const test = require("node:test"), assert = require("node:assert"), N = require("../rules.js"), E = require("./expert.js");
+for (const who of Object.keys(N.PEOPLE)) test("a whole night as " + who + " has no broken numbers", () => { const g = N.start({ seed: 3, who }), m = {}; while (!g.over) { if (g.choices) { N.choose(g, E.pick(N, g)); continue; } const [x, y, s] = E.move(N, g, m); N.step(g, x, y, s); g.ev.length = 0; } assert.ok([g.x, g.y, g.hp, g.xp, g.kills, ...g.bugs.map(b => b.x + b.y + b.hp), ...g.smoke].every(Number.isFinite)); });

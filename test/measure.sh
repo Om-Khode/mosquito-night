@@ -1,0 +1,3 @@
+# sh test/measure.sh <nights for each of 8 runs> <who>   prints how the expert does. MOD='{"late":2}' tries other knobs
+cd "$(dirname "$0")/.."; F=/tmp/measure-$2-$$.txt; for s in 1 1000 2000 3000 4000 5000 6000 7000; do node test/expert.js rules.js "$1" $s "$2" & done > $F; wait
+awk -v n="$2 $MOD $PLAY" '{T++; if ($1=="won") {w++; hp+=$10; lo+=$12; lv+=$4} else if ($2<60) a++; else if ($2<120) b++; else if ($2<200) c++; else d++} END {printf "%s: %d of %d won (blood left %d, blood lost %d, level %d). Died before 60 s: %d, 120 s: %d, 200 s: %d, later: %d\n", n, w, T, w?hp/w:0, w?lo/w:0, w?lv/w:0, a, b, c, d}' $F; rm -f $F
