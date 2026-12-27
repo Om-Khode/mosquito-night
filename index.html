@@ -14,19 +14,21 @@
   <div id="top"><div id="gear"></div><canvas id="led" width="336" height="104"></canvas><div id="side"><div id="kills"></div><button id="snd" aria-label="Sound"></button><button id="stop" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div></div>
   <button id="shake" aria-label="Shake the blanket"><img src="pics/icon-blanket.webp" alt=""><span>Space</span></button>
 </div>
-<div id="now"></div><div id="news"></div><div id="tip"></div>
+<div id="now"></div><div id="news"></div><div id="tip"></div><div id="goal" aria-live="polite"></div><button id="leave" class="quiet" hidden>Leave this night</button>
 <div id="cards" class="veil" hidden><h2></h2><div id="row"></div></div>
 <div id="start" class="veil" hidden><div>
   <h1>Mosquito Night</h1>
-  <p>Too hot inside, so you slept on the roof. They found you. Stay alive until sunrise: five minutes.</p>
-  <ul><li id="walk">Walk with WASD, arrow keys, or drag. Everything you own hits by itself.</li><li id="how"></li><li>Standing water breeds more of them. Tip it over early to stay safe, or late for much more loot.</li></ul>
+  <p id="story">Too hot inside, so you slept on the roof. They found you. Stay alive until sunrise: five minutes.</p>
+  <div id="nights" role="radiogroup" aria-label="Which night?"></div>
+  <div id="rule" aria-live="polite"></div>
   <div id="who" role="radiogroup" aria-label="Who are you?"></div>
   <div id="about" aria-live="polite"></div>
-  <button class="go" id="go">Get out of bed</button>
+  <div class="btns"><button class="go" id="go">Get out of bed</button><button class="quiet" id="list">Goals</button><button class="quiet" id="help">How to play</button></div>
 </div></div>
-<div id="end" class="veil" hidden><div><h2></h2><p></p><div id="nums"></div><div id="by"></div><div class="btns"><button class="go" id="again">Again</button><button class="quiet" id="other">Change character</button><button class="quiet" id="copy">Copy my results</button></div></div></div>
+<div id="page" class="veil" hidden><div><h2></h2><div id="body"></div><button class="go" id="back">Back</button></div></div>
+<div id="end" class="veil" hidden><div><h2></h2><p></p><div id="fresh"></div><div id="nums"></div><div id="by"></div><div class="btns"><button class="go" id="next">Next night</button><button class="go" id="again">Again</button><button class="quiet" id="other">Change night or person</button><button class="quiet" id="copy">Copy my results</button></div></div></div>
 <div id="wait">Night is falling…</div>
-<script src="people.js"></script><script src="gear.js"></script><script src="rules.js"></script>
+<script src="people.js"></script><script src="gear.js"></script><script src="nights.js"></script><script src="rules.js"></script>
 <script src="pics/pics.js"></script><script src="draw.js"></script><script src="sound.js"></script><script src="app.js"></script>
 </body>
 </html>

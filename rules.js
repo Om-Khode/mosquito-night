@@ -1,5 +1,5 @@
 // The night itself: swarm, air, water, surprises. Rules only, no drawing, so computer players can run whole nights quickly. Units are metres and seconds.
-const Rules = ((Gear, People) => {
+const Rules = ((Gear, People, Nights) => {
   const W = 30, H = 20, NIGHT = 300, CELL = .25, GX = W / CELL, GY = H / CELL, DT = 1 / 60, TAU = Math.PI * 2, { lvl } = Gear, { PEOPLE } = People;
   const ramp = (t, pts) => { for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) { const [a, u] = pts[i - 1], [b, v] = pts[i]; return u + (v - u) * Math.max(0, t - a) / (b - a); } return pts[pts.length - 1][1]; };
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -15,24 +15,24 @@ const Rules = ((Gear, People) => {
     cut: ["Power cut", "Racket weak, fan dead, and more of them come."], rain: ["Rain", "Coils and candles go out. The floor gets slippery, and water fills up again."], truck: ["The fogging truck", "Thick smoke everywhere. It hides you and chokes them."],
     fire: ["Wedding fireworks", "Most of them fly off to watch. Breathe, tip water, open trunks."], cat: ["A cat", "It hunts them. Stay close to it."], wind: ["Strong wind", "Blows smoke, mosquitoes and you the same way."],
   };
-  const MOD = { flow: 1, strong: 1, late: 2.25, bite: 1, heal: 1, refill: 62 };   // later nights change these. late: how much tougher they get towards the morning
+  const MOD = { flow: 1, strong: 1, late: 2.25, bite: 1, heal: 1, refill: 62, wet: false, pairs: false, cuts: 1, turn: false, mothers: 1, longer: 0, picks: 0 };   // later nights change these, see nights.js. late: how much tougher they get towards the morning
   const SWITCH = { x: 14.9, y: .5, dark: 14, rest: 26 };   // the electrician's box: how long the power stays off, and how long until it can be used again
-  const LIT = 1.25 ** 2, SHAKE = 6, EGGS = 6, OPEN = 3;   // seconds between two shakes; most eggs in one water; seconds to open a trunk
+  const LIT = 1.25 ** 2, SHAKE = 6, EGGS = 6, JACKPOT = 4.5, OPEN = 3;   // seconds between two shakes; most eggs in one water; seconds to open a trunk
 
-  function start({ seed = 1, who = "sleeper", mod = {} } = {}) {
+  function start({ seed = 1, who = "sleeper", mod = {}, night = 1, shut = [] } = {}) {   // shut: weapons that are not open yet
     let s = seed >>> 0; const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const g = {
-      t: 0, tick: 0, rnd, who, mod: { ...MOD, ...mod }, over: null, x: 15, y: 11.2, face: 0, moving: false, slide: [0, 0], shakeIn: 0, rest: 0, haste: 1, napping: false, hp: 100, hpMax: 100, level: 1, xp: 0, need: 5, pickup: 1.15, gift: 0, found: 0, choices: null, why: "", gear: { [PEOPLE[who].first]: 1 }, seen: { x: 15, y: 11.2 }, hidden: false,
+      t: 0, tick: 0, rnd, who, night: Nights.nr(night), last: NIGHT, shut, mod: { ...MOD, ...Nights.rulesFor(night), ...mod }, over: null, x: 15, y: 11.2, face: 0, moving: false, slide: [0, 0], shakeIn: 0, rest: 0, haste: 1, napping: false, hp: 100, hpMax: 100, level: 1, xp: 0, need: 5, pickup: 1.15, gift: 0, found: 0, choices: null, why: "", gear: { [PEOPLE[who].first]: 1 }, seen: { x: 15, y: 11.2 }, hidden: false,
       bugs: [], drops: [], coils: [], geckos: [], smacks: [], wet: [], damp: 0, trunks: [], smoke: new Float32Array(GX * GY), spare: new Float32Array(GX * GY), breeze: [0, 0], power: true, raining: false, fog: null, fire: null, cat: null, gust: null, fanOn: 0, cd: {}, sore: 0, force: 1, cutOn: false, box: who === "electrician" ? { x: SWITCH.x, y: SWITCH.y, k: 0, off: 0, wait: 0 } : null, pots: [], clouds: [], nets: [], hung: 0, bats: [], fed: 0, bangs: [], vac: { on: 0, n: 0, dir: 0 }, balls: [], torch: null,
-      kills: 0, darkKills: 0, tipped: 0, opened: 0, lost: 0, by: {}, ev: [], hash: [], queen: null, spawnDue: 0, water: WATER.map(([kind, x, y], i) => ({ kind, x, y, full: true, eggs: 1, tip: 0, wait: 0, due: rnd() * 2, i })),
+      kills: 0, darkKills: 0, shookMost: 0, jackpots: 0, tipped: 0, opened: 0, lost: 0, by: {}, ev: [], hash: [], queen: null, spawnDue: 0, water: WATER.map(([kind, x, y], i) => ({ kind, x, y, full: true, eggs: 1, tip: 0, wait: 0, due: rnd() * 2, i })),
     };
-    g.mod.flow *= PEOPLE[who].flow || 1; g.mod.bite *= PEOPLE[who].bite || 1; for (let i = 0; i < W * H; i++) g.hash.push([]);
-    g.plan = plan(g); g.trunkPlan = trunkPlan(g); g.waves = WAVES.map(([at, f]) => ({ at: at + (rnd() - .5) * 12, f })); return g;
+    g.mod.flow *= PEOPLE[who].flow || 1; g.mod.bite *= PEOPLE[who].bite || 1; g.last += g.mod.longer; g.early = g.mod.picks; if (g.mod.wet) g.damp = 12; for (let i = 0; i < W * H; i++) g.hash.push([]);
+    g.plan = plan(g); g.trunkPlan = trunkPlan(g); g.waves = WAVES.filter(([, , only]) => !only || only(g.mod)).map(([at, f]) => ({ at: at + (rnd() - .5) * 12, f })); return g;
   }
-  function plan(g) {   // four surprises at random times, one after another, always with a power cut
-    const others = ["rain", "truck", "fire", "cat", "wind"], ks = ["cut"]; while (ks.length < 4) ks.push(others.splice(g.rnd() * others.length | 0, 1)[0]);
-    for (let i = 3; i > 0; i--) { const j = g.rnd() * (i + 1) | 0; [ks[i], ks[j]] = [ks[j], ks[i]]; } const last = ks.map(k => SURPRISE[k][0] + g.rnd() * (SURPRISE[k][1] - SURPRISE[k][0]));
-    const from = 34, to = 282, gap = 14, free = to - from - last.reduce((a, b) => a + b, 0) - gap * 3, cuts = ks.map(() => g.rnd() * free).sort((a, b) => a - b); let used = from;
+  function plan(g) {   // surprises at random times, one after another: four, always with a power cut. With more power cuts, two others
+    const others = ["rain", "truck", "fire", "cat", "wind"], ks = Array(g.mod.cuts).fill("cut"), all = Math.max(4, g.mod.cuts + 2); while (ks.length < all) ks.push(others.splice(g.rnd() * others.length | 0, 1)[0]);
+    for (let i = all - 1; i > 0; i--) { const j = g.rnd() * (i + 1) | 0; [ks[i], ks[j]] = [ks[j], ks[i]]; } const last = ks.map(k => SURPRISE[k][0] + g.rnd() * (SURPRISE[k][1] - SURPRISE[k][0]));
+    const from = 34, to = 282, gap = 14, free = to - from - last.reduce((a, b) => a + b, 0) - gap * (all - 1), cuts = ks.map(() => g.rnd() * free).sort((a, b) => a - b); let used = from;
     return ks.map((k, i) => { const at = used + cuts[i]; used += last[i] + gap; return { k, at, last: last[i] }; });
   }
   function trunkPlan(g) {
@@ -65,7 +65,7 @@ const Rules = ((Gear, People) => {
   // ---------- wet floor ----------
   const isWet = (g, x, y) => { if (g.damp > 0) return true; for (const p of g.wet) if ((x - p.x) ** 2 + (y - p.y) ** 2 < p.r * p.r) return true; return false; };
   function spill(g, w) { const c = Math.cos(w.dir), s = Math.sin(w.dir); for (let i = 0; i < 5; i++) g.wet.push({ x: w.x + c * i * 1.35, y: w.y + s * i * 1.35, r: 1.7 - i * .16, left: 26 - i * 1.5 }); }
-  function dry(g, dt) { g.damp = g.raining ? 12 : Math.max(0, g.damp - dt); for (const p of g.wet) p.left -= dt; if (g.wet.length && g.wet.some(p => p.left <= 0)) g.wet = g.wet.filter(p => p.left > 0); }
+  function dry(g, dt) { g.damp = g.raining || g.mod.wet ? 12 : Math.max(0, g.damp - dt); for (const p of g.wet) p.left -= dt; if (g.wet.length && g.wet.some(p => p.left <= 0)) g.wet = g.wet.filter(p => p.left > 0); }
 
   // ---------- the swarm ----------
   const TOUGH = { gnat: 6, quick: 6, tiger: 4, roach: 4, queen: 4 };
@@ -97,8 +97,8 @@ const Rules = ((Gear, People) => {
       if (b.mode === "land") { b.x = g.x + b.ax; b.y = g.y + b.ay; b.wait -= dt; if (b.wait <= 0) { harm(g, K.bite * .5 * ramp(g.t, THIRST)); say(g, "bite", b.x, b.y); b.wait = SIP; b.hp = Math.max(b.hp, K.hp * .5); if (++b.sips >= SIPS) leave(g, b); } continue; }   // sits on the blanket and drinks
       let gx, gy; const dx = g.x - b.x, dy = g.y - b.y, d2 = dx * dx + dy * dy;
       if (b.mode === "home") {   // full of blood: slow, heading for water to lay eggs
-        if (b.to && !b.to.full) b.to = null; if (b.to) { gx = b.to.x - b.x; gy = b.to.y - b.y; if (gx * gx + gy * gy < .1) { b.to.eggs = Math.min(EGGS, b.to.eggs + 1); b.hp = 0; say(g, "eggs", b.x, b.y); continue; } }
-        else { gx = Math.cos(b.out); gy = Math.sin(b.out); if (b.x < -1 || b.y < -1 || b.x > W + 1 || b.y > H + 1) { b.hp = 0; continue; } }
+        if (b.to && !b.to.full) b.to = null; if (b.to) { gx = b.to.x - b.x; gy = b.to.y - b.y; if (gx * gx + gy * gy < .1) { b.to.eggs = Math.min(EGGS, b.to.eggs + 1); b.hp = 0; say(g, "eggs", b.x, b.y); turn(g, b); continue; } }
+        else { gx = Math.cos(b.out); gy = Math.sin(b.out); if (b.x < -1 || b.y < -1 || b.x > W + 1 || b.y > H + 1) { b.hp = 0; turn(g, b); continue; } }
       } else if (g.fire && b.ph < 4.1) { gx = g.fire.x - b.x + Math.cos(b.ph * 9 + g.t) * 2.4; gy = g.fire.y - b.y + Math.sin(b.ph * 7 + g.t * 1.2) * 1.6; }   // two in three stare at the fireworks
       else if (lure && b.ph < lure.share && (lure.x - b.x) ** 2 + (lure.y - b.y) ** 2 < 49) { gx = lure.x - b.x + Math.cos(b.ph * 9 + g.t * 2) * .6; gy = lure.y - b.y + Math.sin(b.ph * 7 + g.t * 2.3) * .6; }   // follows the light
       else if (g.hidden && d2 > 2.2) { gx = tx - b.x + Math.cos(b.ph * 3 + g.t * .7) * 3.5; gy = ty - b.y + Math.sin(b.ph * 5 + g.t * .6) * 3.5; }   // lost sight of you
@@ -118,6 +118,9 @@ const Rules = ((Gear, People) => {
       b.x += b.vx * dt; b.y += b.vy * dt; b.dir = Math.atan2(b.vy, b.vx);
       if (b.mode === "fly" && d2 < .15 && landed < SKIN && !blown && !g.hung && !g.over) { b.mode = "land"; b.wait = SIP; b.sips = 0; b.ax = -dx * .8; b.ay = -dy * .8; landed++; }
     }
+  }
+  function turn(g, b) {   // it got away with your blood, and here it is again
+    if (!g.mod.turn || b.kind === "tiger") return; if (!g.turned) { g.turned = true; news(g, "It came back", "It drank from you, got away and grew. Shake them off sooner."); } bug(g, "tiger", b.x, b.y); say(g, "turn", b.x, b.y);
   }
   function pass(g, b, dt) {   // part of a stream: waits for its turn, then flies dead straight, and turns on you only once it is far past
     if ((b.wait -= dt) > 0) return; b.x += b.vx * dt; b.y += b.vy * dt; const dx = b.x - g.x, dy = b.y - g.y, d2 = dx * dx + dy * dy;
@@ -140,8 +143,9 @@ const Rules = ((Gear, People) => {
   // ---------- arrivals ----------
   const FLOW = [[0, 2], [30, 5], [60, 9], [120, 17], [180, 28], [240, 50], [300, 72]], BREED = [[0, .3], [60, 1.6], [120, 3.2], [180, 5], [240, 8], [300, 11]];   // a second: over the walls, and out of each standing water
   const WAVES = [
-    [40, g => ring(g, "gnat", 26)], [64, g => { news(g, "Something big is flying", "It takes aim, then flies straight at you. Step aside."); far(g, "roach", 1); }], [100, g => { news(g, "They smell you"); ring(g, "gnat", 46); }], [150, g => far(g, "roach", 1)], [178, g => far(g, "roach", 2)], [118, g => { news(g, "Get out of the line", "A stream of them flies along the red arrows."); stream(g, 24); }], [164, g => stream(g, 30)], [190, g => { stream(g, 30); stream(g, 30); }], [214, g => stream(g, 40)], [236, g => { stream(g, 34); stream(g, 34); }], [258, g => stream(g, 46)], [268, g => stream(g, 46)], [286, g => { stream(g, 40); stream(g, 40); }],
-    [200, g => { news(g, "They smell you"); ring(g, "quick", 60); }], [222, g => far(g, "tiger", 26)], [246, g => { news(g, "The mother of them all", "She keeps laying new ones."); g.queen = far(g, "queen", 1); }], [276, g => ring(g, "quick", 80)],
+    [40, g => ring(g, "gnat", 26)], [64, g => { news(g, "Something big is flying", "It takes aim, then flies straight at you. Step aside."); far(g, "roach", g.mod.pairs ? 2 : 1); }], [100, g => { news(g, "They smell you"); ring(g, "gnat", 46); }], [150, g => far(g, "roach", g.mod.pairs ? 2 : 1)], [178, g => far(g, "roach", g.mod.pairs ? 4 : 2)], [118, g => { news(g, "Get out of the line", "A stream of them flies along the red arrows."); stream(g, 24); }], [164, g => stream(g, 30)], [190, g => { stream(g, 30); stream(g, 30); }], [214, g => stream(g, 40)], [236, g => { stream(g, 34); stream(g, 34); }], [258, g => stream(g, 46)], [268, g => stream(g, 46)], [286, g => { stream(g, 40); stream(g, 40); }],
+    [200, g => { news(g, "They smell you"); ring(g, "quick", 60); }], [222, g => far(g, "tiger", 26)], [246, g => { news(g, g.mod.mothers > 1 ? "Her sister" : "The mother of them all", "She keeps laying new ones."); g.queen = far(g, "queen", 1); }], [276, g => ring(g, "quick", 80)],
+    [156, g => { news(g, "The mother of them all", "She keeps laying new ones."); const b = g.queen = far(g, "queen", 1); b.hp = b.max *= .4; }, m => m.mothers > 1], [306, g => ring(g, "tiger", 24), m => m.longer], [317, g => { stream(g, 40); stream(g, 40); }, m => m.longer], [328, g => { news(g, "They smell you"); ring(g, "quick", 90); }, m => m.longer], [338, g => { stream(g, 46); stream(g, 46); }, m => m.longer],
   ];
   const spot = (g, a, r) => [clamp(g.x + Math.cos(a) * r, -1.4, W + 1.4), clamp(g.y + Math.sin(a) * r, -1.4, H + 1.4)];
   function ring(g, kind, n, r = 7.5) { for (let i = 0; i < n; i++) bug(g, kind, ...spot(g, i / n * TAU, r)); }
@@ -161,7 +165,7 @@ const Rules = ((Gear, People) => {
       if (!w.full) { w.wait -= dt * (g.raining ? 9 : 1); if (w.wait <= 0) { w.full = true; w.eggs = 1; w.tip = 0; w.due = 1; say(g, "refill", w.x, w.y); } continue; }
       w.eggs = Math.min(EGGS, w.eggs + dt / 34); if (Math.hypot(w.x - g.x, w.y - g.y) > 1.05) { w.tip = Math.max(0, w.tip - dt * 1.5); continue; }
       w.tip += rush ? 1 : dt / .9; if (w.tip < 1) continue;
-      w.full = false; w.wait = g.mod.refill; g.tipped++; w.dir = Math.atan2(w.y - g.y, w.x - g.x); say(g, "splash", w.x, w.y, { dir: w.dir, eggs: w.eggs }); spill(g, w); near(g, w.x, w.y, 2.3, b => hurt(g, b, 30, "splash"));
+      w.full = false; w.wait = g.mod.refill; g.tipped++; if (w.eggs > JACKPOT) g.jackpots++; w.dir = Math.atan2(w.y - g.y, w.x - g.x); say(g, "splash", w.x, w.y, { dir: w.dir, eggs: w.eggs }); spill(g, w); near(g, w.x, w.y, 2.3, b => hurt(g, b, 30, "splash"));
       for (let i = 0; i < 6; i++) drop(g, w.x + Math.cos(i * 1.05) * .7, w.y + Math.sin(i * 1.05) * .7, g.need * .05 * w.eggs, 1.4 + w.eggs * .3);
     }
   }
@@ -200,7 +204,7 @@ const Rules = ((Gear, People) => {
   // ---------- picking up and choosing ----------
   function choose(g, k) { Gear.take(g, k); g.choices = null; say(g, "took", g.x, g.y, k); more(g); }
   function more(g) {
-    if (g.choices || g.over) return; if (g.found) { g.found--; g.choices = Gear.offer(g); g.why = "trunk"; } else if (g.gift) { g.gift--; g.choices = Gear.offer(g); g.why = "gift"; }
+    if (g.choices || g.over) return; if (g.early) { g.early--; g.choices = Gear.offer(g); g.why = "early"; } else if (g.found) { g.found--; g.choices = Gear.offer(g); g.why = "trunk"; } else if (g.gift) { g.gift--; g.choices = Gear.offer(g); g.why = "gift"; }
     else if (g.xp >= g.need) { g.xp -= g.need; g.level++; g.need = Math.round(6 + g.level * 5 + g.level * g.level * 1.15); g.choices = Gear.offer(g); g.why = "level"; }
   }
   function collect(g, dt) {
@@ -212,7 +216,7 @@ const Rules = ((Gear, People) => {
   // ---------- you ----------
   function shakeOff(g, mx, my) {
     const l = Math.hypot(mx, my), a = l > .08 ? Math.atan2(my, mx) : g.face, wet = isWet(g, g.x, g.y), v = wet ? 7.6 : 7.2; let n = 0; g.shakeIn = SHAKE; g.slide = [Math.cos(a) * v, Math.sin(a) * v];
-    near(g, g.x, g.y, 1.25, b => { if (b.mode === "land") n++; fling(g, b, 5.5, .9); }); say(g, "shake", g.x, g.y, { n, dir: a, wet });
+    near(g, g.x, g.y, 1.25, b => { if (b.mode === "land") n++; fling(g, b, 5.5, .9); }); g.shookMost = Math.max(g.shookMost, n); say(g, "shake", g.x, g.y, { n, dir: a, wet });
   }
   function walk(g, mx, my, dt) {
     const l = Math.hypot(mx, my); g.moving = l > .08; if (g.moving) { const v = speedOf(g) * Math.min(1, l); g.face = Math.atan2(my, mx); g.x += mx / l * v * dt; g.y += my / l * v * dt; } if (g.gust) { g.x += g.gust[0] * .5 * dt; g.y += g.gust[1] * .5 * dt; }
@@ -235,9 +239,9 @@ const Rules = ((Gear, People) => {
     if (g.tick % 2 === 0) drift(g, dt * 2); g.hidden = smokeAt(g, g.x, g.y) > .42; if (!g.hidden) { g.seen.x = g.x; g.seen.y = g.y; }
     People.tick(g, dt); Gear.run(g, dt); swarm(g, dt); if (g.tick % 30 === 0) say(g, "beat", 0, 0);
     surprises(g, dt); g.bugs = g.bugs.filter(b => b.hp > 0); buckets(g, dt); trunks(g, dt); if (!g.calmNight) arrivals(g, dt); collect(g, dt);
-    if (g.t >= NIGHT && !g.over) { g.over = "sunrise"; g.choices = null; say(g, "sun", g.x, g.y); }
+    if (g.t >= g.last && !g.over) { g.over = "sunrise"; g.choices = null; say(g, "sun", g.x, g.y); }
   }
   Gear.link({ near, hurt, say, puff, fling, dizzy, W, H });
-  return { W, H, NIGHT, CELL, GX, GY, DT, KIND, BLOCKS, BOXES, WATER, SHAKE, EGGS, OPEN, SURPRISE, NEWS, SWITCH, start, step, choose, bug, hurt, stream, near, smokeAt, isWet, speedOf, PEOPLE, ...Gear };
-})(typeof require !== "undefined" ? require("./gear.js") : Gear, typeof require !== "undefined" ? require("./people.js") : People);
+  return { W, H, NIGHT, CELL, GX, GY, DT, KIND, BLOCKS, BOXES, WATER, SHAKE, EGGS, JACKPOT, OPEN, SURPRISE, NEWS, SWITCH, start, step, choose, bug, hurt, stream, near, smokeAt, isWet, speedOf, PEOPLE, ...Gear };
+})(typeof require !== "undefined" ? require("./gear.js") : Gear, typeof require !== "undefined" ? require("./people.js") : People, typeof require !== "undefined" ? require("./nights.js") : Nights);
 if (typeof module !== "undefined") module.exports = Rules;

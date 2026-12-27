@@ -1,7 +1,7 @@
 // All sound is made here, nothing is recorded. The roof radio plays an old tune and dies with the power.
 const Sound = (() => {
   'use strict';
-  const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, LOUD = .72;
+  const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, LOUD = .64;
   let ac, out, fxg, radio, drum, wg, wp, fanG, flutG, rainG, truckG, windG, suckG, suckO, air, noiseBuf, mute = false, on = true; const wosc = [], last = {};
   const G = (v, to) => { const n = ac.createGain(); n.gain.value = v; n.connect(to); return n; }, F = (type, f, q, to) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
   const loop = (to, rate = 1) => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(); return s; };
@@ -55,6 +55,7 @@ const Sound = (() => {
     nip() { const t = ok('nip', .13); if (t) { const f = rnd(5200, 7600); tone(f, t, .035, .035, { to: f * .7 }); hiss(t, .03, .05, 'bandpass', 1900, 2); } },
     bang() { const t = ok('bang', .1); if (t) { for (const [f, v, l] of [[611, .20, .5], [978, .15, .42], [1492, .11, .34], [2230, .08, .25], [3170, .05, .16]]) tone(f * rnd(.985, 1.015), t, l, v); hiss(t, .03, .35, 'highpass', 2500); } },
     gulp() { const t = ok('gulp', .05); if (t) tone(rnd(300, 420), t, .05, .10, { to: 760 }); }, spit(a) { const t = ok('spit', .1); if (t) { tone(210, t, .16, .5, { to: 62 }); hiss(t, .12, .3 + a.n * .006, 'bandpass', 900, .8, { to: 300 }); } }, thud() { const t = ok('thump', .07); if (t) tone(150, t, .08, .22, { to: 70 }); }, burst2(a) { const t = ok('burst2', .1); if (t) { hiss(t, .3, a.r ? .45 : .2, 'lowpass', 1500, .7, { to: 300 }); if (a.r) tone(120, t, .25, .45, { to: 40 }); } },
+    turn() { const t = ok('turn', .4); if (t) { tone(150, t, .5, .16, { type: 'sawtooth', to: 330, attack: .08 }); tone(157, t, .5, .12, { type: 'sawtooth', to: 344, attack: .08 }); } },
     took() { const t = ok('took', .05); if (t) { tone(880, t, .35, .12, { type: 'triangle' }); tone(1320, t + .06, .5, .10, { type: 'triangle' }); } }, off() { power(false); }, on() { power(true); }, lost() { over(false); }, sun() { over(true); },
   };
   function power(up) { on = up; if (!ac) return; const t = ac.currentTime; radio.gain.cancelScheduledValues(t); drum.gain.cancelScheduledValues(t); if (up) { radio.gain.setTargetAtTime(.85, t + .5, .2); drum.gain.setTargetAtTime(.55, t + .5, .2); bar0 = t + .6; step = 0; if (!mute) { hiss(t, .05, .6, 'bandpass', 900); tone(100, t, .5, .12, { type: 'sawtooth' }); } } else { radio.gain.setTargetAtTime(0, t, .03); drum.gain.setTargetAtTime(0, t, .05); if (!mute) { hiss(t, .08, .9, 'lowpass', 700); tone(300, t, .9, .22, { type: 'sawtooth', to: 30 }); tone(70, t, .5, .8, { to: 30 }); } } }
@@ -62,6 +63,7 @@ const Sound = (() => {
   return {
     start, tick, react(e) { if (ac && HEAR[e.k]) HEAR[e.k](e.a); }, hush(q) { if (ac) out.gain.setTargetAtTime(q || mute ? 0 : LOUD, ac.currentTime, .05); }, get mute() { return mute; }, set mute(v) { mute = v; if (ac) out.gain.setTargetAtTime(mute ? 0 : LOUD, ac.currentTime, .03); },
     zaps(n) { const t = n && ok('zap', .045); if (!t) return; const k = Math.min(8, n); for (let i = 0; i < Math.min(5, 1 + n); i++) { const a = t + i * rnd(.012, .03); hiss(a, .028, .22, 'highpass', rnd(2600, 4200)); tone(rnd(1500, 2300), a, .022, .10, { type: 'square', to: 300 }); } tone(190, t, .07, .05 + .015 * k, { type: 'sawtooth', to: 90 }); },
+    goal() { const t = ok('goal', .3); if (t) [0, 4, 7, 12, 16, 19].forEach((n, i) => { const f = 392 * 2 ** (n / 12), a = t + i * .085; tone(f, a, .9 - i * .06, .13, { type: 'triangle' }); tone(f * 2.004, a, .5, .05); }); },
     level() { const t = ok('level', .05); if (t) for (const [f, v] of [[1, .17], [2.76, .09], [5.4, .05], [8.9, .02]]) tone(523 * f, t, 1.5 / f ** .5, v); },
   };
 })();

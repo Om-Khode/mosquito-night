@@ -39,7 +39,7 @@ function move(S, g, m, o = {}) {   // m: what it remembers between looks. Return
   }
   return m.go = [go[0], go[1], sitting >= 3 || (sitting && low)];
 }
-function night(S, { seed, who, taste, mod, play }) { const g = S.start({ seed, who, mod }), m = {}; while (!g.over) { if (g.choices) { S.choose(g, pick(S, g, taste)); continue; } let [x, y, s] = play === "still" ? [0, 0, true] : move(S, g, m); if (play === "noshake") s = false; S.step(g, x, y, s); g.ev.length = 0; } return g; }
+function night(S, { seed, who, taste, mod, play, night, shut }) { const g = S.start({ seed, who, mod, night, shut }), m = {}; while (!g.over) { if (g.choices) { S.choose(g, pick(S, g, taste)); continue; } let [x, y, s] = play === "still" ? [0, 0, true] : move(S, g, m); if (play === "noshake") s = false; S.step(g, x, y, s); g.ev.length = 0; } return g; }
 module.exports = { pick, move, night, tasteFor, ORDER };
 if (require.main === module) {   // node expert.js <rules file> <nights> [seed]
   const S = require(require("path").resolve(process.argv[2])), n = +process.argv[3] || 4, s0 = +process.argv[4] || 1, who = process.argv[5], R = [];

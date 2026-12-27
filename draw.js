@@ -104,6 +104,7 @@ const Draw = (() => {
     spit(x, y, a) { fx.push({ k: 'burst', x, y, t: 0, life: .35 }); shake = Math.max(shake, .05 + a.n * .003); },
     thud(x, y) { fx.push({ k: 'wave', x, y, t: 0, life: .22 }); },
     burst2(x, y, a) { fx.push({ k: 'burst', x, y, t: 0, life: .6 }); if (a.r) { fx.push({ k: 'ring', x, y, r: a.r, t: 0, life: .4 }); shake = Math.max(shake, .15); } for (let i = 0; i < 10 + a.n / 2; i++) if (falling.length < 160) falling.push({ x, y, z: .4, vx: rnd(-3, 3), vy: rnd(-3, 3), vz: rnd(.5, 3), kind: 'gnat', full: false, dir: rnd(TAU), spin: rnd(-14, 14) }); },
+    turn(x, y) { fx.push({ k: 'wave', x, y, t: 0, life: .5 }); for (let i = 0; i < 10; i++) bit(x, y, .4, rnd(-2, 2), rnd(-2, 2), rnd(.5, 2.5), rnd(.3, .6), .035, '#b40d18'); },
     paw(x, y) { for (let i = 0; i < 4; i++) bit(x, y, .1, rnd(-1.5, 1.5), rnd(-1.5, 1.5), rnd(.5, 1.6), .35, .028, '#cdb48e'); },
   };
   function react(e) { if (SEE[e.k]) SEE[e.k](e.x, e.y, e.a); }
@@ -114,8 +115,8 @@ const Draw = (() => {
   function frame(dt, m) {
     mode = m; time += dt; const t = g.t, vw = w / P, vh = h / P / T, hold = () => { camX = vw >= BW ? 15 : clamp(camX, L0 + vw / 2, L0 + BW - vw / 2); camY = vh >= BH ? 9.75 : clamp(camY, T0 + vh / 2, T0 + BH - vh / 2); };
     let want = g.power ? 1 : 0; for (const p of g.plan) if (p.k === 'cut') { if (t > p.at - 1.6 && t < p.at) want = Math.random() < .35 ? .25 : 1; if (t >= p.at + p.last && t < p.at + p.last + .9) want = Math.random() < .4 ? .1 : .9; } pw += (want - pw) * Math.min(1, dt * (want < pw ? 26 : 18));
-    if (g.over !== 'sunrise') dawn = clamp((t - 268) / 32, 0, 1) * .42; else dawn = Math.min(1, dawn + dt * .28);
-    shake = Math.max(0, shake - dt * 1.6); red = Math.max(0, red - dt * 1.7); flare = Math.max(0, flare - dt); soak = g.raining ? Math.min(1, soak + dt * .3) : Math.min(soak, clamp(g.damp / 7, 0, 1)); for (const q of g.water) q.gone = clamp((q.gone || 0) + (q.full ? -dt * 1.2 : dt * 9), 0, 1);
+    if (g.over !== 'sunrise') dawn = clamp((t - g.last + 32) / 32, 0, 1) * .42; else dawn = Math.min(1, dawn + dt * .28);
+    shake = Math.max(0, shake - dt * 1.6); red = Math.max(0, red - dt * 1.7); flare = Math.max(0, flare - dt); soak = g.raining || g.mod.wet ? Math.min(1, soak + dt * .3) : Math.min(soak, clamp(g.damp / 7, 0, 1)); for (const q of g.water) q.gone = clamp((q.gone || 0) + (q.full ? -dt * 1.2 : dt * 9), 0, 1);
     if (mode === 'title') for (const b of g.bugs) { b.dir += Math.sin(time * 1.3 + b.ph) * dt * 1.4; b.x += Math.cos(b.dir) * dt * .25; b.y += Math.sin(b.dir) * dt * .25; } else { camX += (g.x - camX) * Math.min(1, dt * 7); camY += (g.y - .4 - camY) * Math.min(1, dt * 7); } hold(); const cx = camX, cy = camY; if (shake > 0) { camX += rnd(-1, 1) * shake * .16; camY += rnd(-1, 1) * shake * .16; hold(); }
     const ring = lvl(g, 'candle') ? Rules.candleRing(g) : 0; torchR = ring;
     roof(dt); ctx.globalAlpha = .9; ctx.drawImage(decal, X(0), Y(0), RW * P, RH * T * P);
@@ -238,6 +239,6 @@ const Draw = (() => {
   }
   function joystick(grip) { const k = w / innerWidth; ctx.globalAlpha = .35; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(grip.x * k, grip.y * k, 58 * k, 0, TAU); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(grip.nx * k, grip.ny * k, 22 * k, 0, TAU); ctx.fill(); }
   function portrait(who, canvas, dir = 4) { const q = INFO[who], p = q.px, s = canvas.width, k = .62, x = canvas.getContext('2d'); x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, s, canvas.height); x.drawImage(I[who], (dir + (1 - k) / 2) * p, (3 + (1 - k) / 2 - .02) * p, k * p, k * p, 0, 0, s, s); }
-  function reset(game, lookX, lookY) { g = game; for (const q of g.water) q.gone = 0; fx = []; bits = []; falling = []; flashes = []; swings = []; streaks = []; lines = []; drops = []; dust = []; sky = []; puffs = []; clang = 0; dx2.clearRect(0, 0, decal.width, decal.height); pw = 1; dawn = red = shake = soak = flare = wet = zaps = 0; lastTick = -1; camX = lookX ?? g.x; camY = lookY ?? g.y; }
+  function reset(game, lookX, lookY) { g = game; for (const q of g.water) q.gone = 0; fx = []; bits = []; falling = []; flashes = []; swings = []; streaks = []; lines = []; drops = []; dust = []; sky = []; puffs = []; clang = 0; dx2.clearRect(0, 0, decal.width, decal.height); pw = 1; dawn = red = shake = soak = flare = wet = zaps = 0; if (g.mod.wet) soak = 1; lastTick = -1; camX = lookX ?? g.x; camY = lookY ?? g.y; }
   return { load, prepare, size, frame, react, takeZaps, joystick, portrait, reset, get dawn() { return dawn; }, get time() { return time; }, slower() { if (quality > .5) { quality *= .85; size(); } }, toWorld: (cx, cy) => { const k = innerWidth / w; return [cx - X(g.x) * k, (cy - Y(g.y, .7) * k) / T]; } };
 })();

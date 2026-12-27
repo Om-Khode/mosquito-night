@@ -123,7 +123,7 @@ const Gear = (() => {
   // ---------- what is offered ----------
   function offer(g) {
     const big = BIG.find(k => !lvl(g, k) && Object.entries(GEAR[k].needs).every(([n, l]) => lvl(g, n) >= l)), out = big ? [big] : [], w = WEAPONS.filter(k => lvl(g, k)).length, p = REST.filter(k => lvl(g, k)).length, bag = [];
-    for (const k of [...WEAPONS, ...REST]) { const l = lvl(g, k), G = GEAR[k]; if (G.own && G.own !== g.who || l >= G.max || (!l && (G.weapon ? w >= SLOTS : p >= SLOTS2))) continue; bag.push([k, l ? 1.5 : G.weapon ? 1.15 : .8]); }
+    for (const k of [...WEAPONS, ...REST]) { const l = lvl(g, k), G = GEAR[k]; if (G.own && G.own !== g.who || !l && g.shut.includes(k) || l >= G.max || (!l && (G.weapon ? w >= SLOTS : p >= SLOTS2))) continue; bag.push([k, l ? 1.5 : G.weapon ? 1.15 : .8]); }
     while (out.length < 3 && bag.length) { let r = g.rnd() * bag.reduce((a, b) => a + b[1], 0), i = 0; while ((r -= bag[i][1]) > 0 && i < bag.length - 1) i++; out.push(bag.splice(i, 1)[0][0]); }
     return out.length ? out : ["water"];
   }
