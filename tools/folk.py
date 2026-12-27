@@ -36,8 +36,8 @@ def guard(step):
     for q in (-1, 1): tube("tash", [(.135, q * .004, 1.432), (.132, q * .034, 1.425), (.112, q * .062, 1.442)], [.012, .012, .004], hair, e, 8)
     c = S.lathe("cap", [(.108, 1.535), (.112, 1.575), (.152, 1.615), (.15, 1.635), (.09, 1.648), (0, 1.65)], cap, (0, 0, 0), 48); c.scale = (1.02, .96, 1); c.parent = e; b = S.lathe("band", [(.1125, 1.533), (.1145, 1.535), (.1155, 1.566), (.113, 1.568)], dark, (0, 0, 0), 48); b.scale = c.scale; b.parent = e; ball("badge", (.122, 0, 1.582), (.008, .019, .022), brass, e, 14)
     v = [(.095 + .075 * math.sin(a) * k, .098 * math.cos(a) * (1 + .05 * k), 1.537 - .022 * k) for k in (0, 1) for a in [i / 14 * math.pi for i in range(15)]]; p = S.mesh("peak", v, [(i, i + 1, i + 16, i + 15) for i in range(14)], dark, True, e); p.modifiers.new("t", "SOLIDIFY").thickness = .006
-    legs(e, step, khaki, dark, dark); trunk_of(e, khaki); belt = S.lathe("belt", [(.168, .86), (.172, .86), (.172, .91), (.168, .91)], dark, (0, 0, 0), 40); belt.scale = (.74, 1.06, 1); belt.parent = e; arm(e, 1, khaki, skin, (.20, .10, 1.03)); arm(e, -1, khaki, skin, (.33, -.20, 1.12), (.12, -.30, 1.10))
-    t = S.model("vintage_flashlight"); t.parent = e; aim_model(t, Vector((.40, -.20, 1.13)), .27); return e
+    legs(e, step, khaki, dark, dark); trunk_of(e, khaki); belt = S.lathe("belt", [(.168, .86), (.172, .86), (.172, .91), (.168, .91)], dark, (0, 0, 0), 40); belt.scale = (.74, 1.06, 1); belt.parent = e; arm(e, 1, khaki, skin, (.20, .10, 1.03)); arm(e, -1, khaki, skin, (-.20, -.36, 1.02), (-.04, -.31, 1.06))
+    t = S.model("vintage_flashlight"); t.parent = e; aim_model(t, Vector((-.29, -.37, 1.02)), .29); t.rotation_euler[2] += math.pi; return e   # he shines it behind him
 def aim_model(o, at, length):
     """Lays a long model along +x with its middle at a point and scales it to a length."""
     bpy.context.view_layer.update(); pts = [m.matrix_world @ Vector(c) for m in S.meshes(o) for c in m.bound_box]; lo = [min(p[i] for p in pts) for i in range(3)]; hi = [max(p[i] for p in pts) for i in range(3)]; size = [hi[i] - lo[i] for i in range(3)]; long = size.index(max(size)); k = length / max(size)

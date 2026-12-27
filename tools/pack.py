@@ -20,7 +20,7 @@ old = json.loads((OLD / "sheets.json").read_text()); new = json.loads((OUT / "sh
 for n, i in [*old.items(), *new.items()]:
     if n == "person": continue
     f = (OUT if n in new else OLD) / f"{n}.png"; im = Image.open(f); info[n] = i
-    if n == "icons":
+    if n.startswith("icons"):
         for k, name in enumerate(i["names"]):
             p = i["px"]; x0, x1 = EDGE.get(name, (0, p)); s = max(p, x1 - x0); one = Image.new("RGBA", (s, s)); one.paste(im.crop((k * p + x0, 0, k * p + x1, p)), ((s - x1 + x0) // 2, (s - p) // 2)); one.resize((p, p), Image.LANCZOS).save(PICS / f"icon-{name}.webp", "WEBP", quality=88, method=6, alpha_quality=90); total += (PICS / f"icon-{name}.webp").stat().st_size
     else: add(n, im, 88, True)
