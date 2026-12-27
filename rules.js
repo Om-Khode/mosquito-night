@@ -15,14 +15,14 @@ const Rules = ((Gear, People, Nights) => {
     cut: ["Power cut", "Racket weak, fan dead, and more of them come."], rain: ["Rain", "Coils and candles go out. The floor gets slippery, and water fills up again."], truck: ["The fogging truck", "Thick smoke everywhere. It hides you and chokes them."],
     fire: ["Wedding fireworks", "Most of them fly off to watch. Breathe, tip water, open trunks."], cat: ["A cat", "It hunts them. Stay close to it."], wind: ["Strong wind", "Blows smoke, mosquitoes and you the same way."],
   };
-  const MOD = { flow: 1, strong: 1, late: 2.25, bite: 1, heal: 1, refill: 62, wet: false, pairs: false, cuts: 1, turn: false, mothers: 1, longer: 0, picks: 0 };   // later nights change these, see nights.js. late: how much tougher they get towards the morning
+  const MOD = { flow: 1, strong: 1, late: 1.6, bite: .9, heal: 1, refill: 62, wet: false, pairs: false, cuts: 1, turn: false, mothers: 1, longer: 0, picks: 0 };   // later nights change these, see nights.js. late: how much tougher they get towards the morning
   const SWITCH = { x: 14.9, y: .5, dark: 14, rest: 26 };   // the electrician's box: how long the power stays off, and how long until it can be used again
-  const LIT = 1.25 ** 2, SHAKE = 6, EGGS = 6, JACKPOT = 4.5, OPEN = 3;   // seconds between two shakes; most eggs in one water; seconds to open a trunk
+  const LIT = 1.25 ** 2, SHAKE = 6, EGGS = 6, JACKPOT = 4.5, OPEN = 3, ROLLS = 3, SKIPS = 2, SIPPED = 20;   // seconds between two shakes; most eggs in one water; seconds to open a trunk; how often a night you can ask for other cards or skip, and the blood you get for skipping
 
   function start({ seed = 1, who = "sleeper", mod = {}, night = 1, shut = [] } = {}) {   // shut: weapons that are not open yet
     let s = seed >>> 0; const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const g = {
-      t: 0, tick: 0, rnd, who, night: Nights.nr(night), last: NIGHT, shut, mod: { ...MOD, ...Nights.rulesFor(night), ...mod }, over: null, x: 15, y: 11.2, face: 0, moving: false, slide: [0, 0], shakeIn: 0, rest: 0, haste: 1, napping: false, hp: 100, hpMax: 100, level: 1, xp: 0, need: 5, pickup: 1.15, gift: 0, found: 0, choices: null, why: "", gear: { [PEOPLE[who].first]: 1 }, seen: { x: 15, y: 11.2 }, hidden: false,
+      t: 0, tick: 0, rnd, who, night: Nights.nr(night), last: NIGHT, shut, mod: { ...MOD, ...Nights.rulesFor(night), ...mod }, over: null, x: 15, y: 11.2, ox: 15, oy: 11.2, tx: 0, ty: 0, face: 0, moving: false, slide: [0, 0], shakeIn: 0, rest: 0, haste: 1, napping: false, hp: 100, hpMax: 100, level: 1, xp: 0, need: 5, pickup: 1.15, gift: 0, found: 0, choices: null, why: "", rolls: ROLLS, skips: SKIPS, gear: { [PEOPLE[who].first]: 1 }, seen: { x: 15, y: 11.2 }, hidden: false,
       bugs: [], drops: [], coils: [], geckos: [], smacks: [], wet: [], damp: 0, trunks: [], smoke: new Float32Array(GX * GY), spare: new Float32Array(GX * GY), breeze: [0, 0], power: true, raining: false, fog: null, fire: null, cat: null, gust: null, fanOn: 0, cd: {}, sore: 0, force: 1, cutOn: false, box: who === "electrician" ? { x: SWITCH.x, y: SWITCH.y, k: 0, off: 0, wait: 0 } : null, pots: [], clouds: [], nets: [], hung: 0, bats: [], fed: 0, bangs: [], vac: { on: 0, n: 0, dir: 0 }, balls: [], torch: null,
       kills: 0, darkKills: 0, shookMost: 0, jackpots: 0, tipped: 0, opened: 0, lost: 0, by: {}, ev: [], hash: [], queen: null, spawnDue: 0, water: WATER.map(([kind, x, y], i) => ({ kind, x, y, full: true, eggs: 1, tip: 0, wait: 0, due: rnd() * 2, i })),
     };
@@ -70,7 +70,7 @@ const Rules = ((Gear, People, Nights) => {
   // ---------- the swarm ----------
   const TOUGH = { gnat: 6, quick: 6, tiger: 4, roach: 4, queen: 4 };
   function bug(g, kind, x, y) {
-    const K = KIND[kind], late = Math.max(0, g.t - 70) / 230, hp = K.hp * g.mod.strong * (1 + late * late * TOUGH[kind] * g.mod.late), b = { kind, x, y, vx: 0, vy: 0, hp, max: hp, mode: "fly", wait: 0, stun: 0, sips: 0, ph: g.rnd() * TAU, sp: K.speed * (.88 + g.rnd() * .24), dir: 0, hurt: 0, ax: 0, ay: 0, full: false, px: 0, py: 0, cough: 0, slow: 1, still: false, to: null, out: 0, slid: 0, struck: false, knock: 0, lay: 3, bitten: [0, 0, 0, 0, 0] };   // every field from the start: that keeps the browser fast
+    const K = KIND[kind], late = Math.max(0, g.t - 70) / 230, hp = K.hp * g.mod.strong * (1 + late * late * TOUGH[kind] * g.mod.late), b = { kind, x, y, ox: x, oy: y, tx: 0, ty: 0, vx: 0, vy: 0, hp, max: hp, mode: "fly", wait: 0, stun: 0, sips: 0, ph: g.rnd() * TAU, sp: K.speed * (.88 + g.rnd() * .24), dir: 0, hurt: 0, ax: 0, ay: 0, full: false, px: 0, py: 0, cough: 0, slow: 1, still: false, to: null, out: 0, slid: 0, struck: false, knock: 0, lay: 3, bitten: [0, 0, 0, 0, 0] };   // every field from the start: that keeps the browser fast
     g.bugs.push(b); return b;
   }
   const near = (g, x, y, r, f) => { const x0 = clamp(x - r | 0, 0, W - 1), x1 = clamp(x + r | 0, 0, W - 1), y0 = clamp(y - r | 0, 0, H - 1), y1 = clamp(y + r | 0, 0, H - 1); for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) for (const b of g.hash[j * W + i]) if (b.hp > 0) { const dx = b.x - x, dy = b.y - y, d = dx * dx + dy * dy, q = r + KIND[b.kind].r; if (d < q * q) f(b, Math.sqrt(d)); } };
@@ -203,6 +203,9 @@ const Rules = ((Gear, People, Nights) => {
 
   // ---------- picking up and choosing ----------
   function choose(g, k) { Gear.take(g, k); g.choices = null; say(g, "took", g.x, g.y, k); more(g); }
+  const canReroll = g => !!g.choices && g.rolls > 0 && Gear.pool(g).some(([k]) => !g.choices.includes(k));
+  function reroll(g) { if (!canReroll(g)) return false; g.rolls--; g.choices = Gear.offer(g, g.choices); say(g, "shuffle", g.x, g.y); return true; }
+  function skip(g) { if (!g.choices || !g.skips) return false; g.skips--; g.hp = Math.min(g.hpMax, g.hp + SIPPED); g.choices = null; say(g, "skip", g.x, g.y); more(g); return true; }
   function more(g) {
     if (g.choices || g.over) return; if (g.early) { g.early--; g.choices = Gear.offer(g); g.why = "early"; } else if (g.found) { g.found--; g.choices = Gear.offer(g); g.why = "trunk"; } else if (g.gift) { g.gift--; g.choices = Gear.offer(g); g.why = "gift"; }
     else if (g.xp >= g.need) { g.xp -= g.need; g.level++; g.need = Math.round(6 + g.level * 5 + g.level * g.level * 1.15); g.choices = Gear.offer(g); g.why = "level"; }
@@ -242,6 +245,6 @@ const Rules = ((Gear, People, Nights) => {
     if (g.t >= g.last && !g.over) { g.over = "sunrise"; g.choices = null; say(g, "sun", g.x, g.y); }
   }
   Gear.link({ near, hurt, say, puff, fling, dizzy, W, H });
-  return { W, H, NIGHT, CELL, GX, GY, DT, KIND, BLOCKS, BOXES, WATER, SHAKE, EGGS, JACKPOT, OPEN, SURPRISE, NEWS, SWITCH, start, step, choose, bug, hurt, stream, near, smokeAt, isWet, speedOf, PEOPLE, ...Gear };
+  return { W, H, NIGHT, CELL, GX, GY, DT, KIND, BLOCKS, BOXES, WATER, SHAKE, EGGS, JACKPOT, OPEN, SURPRISE, NEWS, SWITCH, SIPPED, start, step, choose, canReroll, reroll, skip, bug, hurt, stream, near, smokeAt, isWet, speedOf, PEOPLE, ...Gear };
 })(typeof require !== "undefined" ? require("./gear.js") : Gear, typeof require !== "undefined" ? require("./people.js") : People, typeof require !== "undefined" ? require("./nights.js") : Nights);
 if (typeof module !== "undefined") module.exports = Rules;

@@ -69,11 +69,11 @@ const Gear = (() => {
     got.forEach((s, i) => { g.smacks.push({ x: s[1], y: s[2], r, in: .22 + (storm ? 0 : i * .28) }); say(g, "raise", s[1], s[2], { r }); }); if (!got.length) g.cd.slipper = .25;
   }
   function gecko(g, dt) {
-    const L = lvl(g, "gecko"), big = lvl(g, "lizard"), want = big ? 1 : L >= 5 ? 3 : L >= 3 ? 2 : L ? 1 : 0, reach = big ? 1.9 : L >= 4 ? 1.35 : .95, dmg = big ? 42 : L >= 4 ? 21 : 12; if (g.geckos.length > want) g.geckos.length = want; while (g.geckos.length < want) g.geckos.push({ x: g.x, y: g.y, dir: 0, cd: .5, lick: 0, run: 0 });
+    const L = lvl(g, "gecko"), big = lvl(g, "lizard"), want = big ? 1 : L >= 5 ? 3 : L >= 3 ? 2 : L ? 1 : 0, reach = big ? 1.9 : L >= 4 ? 1.35 : .95, dmg = big ? 50 : L >= 4 ? 28 : 16; if (g.geckos.length > want) g.geckos.length = want; while (g.geckos.length < want) g.geckos.push({ x: g.x, y: g.y, dir: 0, cd: .5, lick: 0, run: 0 });
     g.geckos.forEach((e, i) => {
       e.cd -= dt; e.lick = Math.max(0, e.lick - dt); if (!e.to || e.to.hp <= 0 || Math.hypot(e.to.x - g.x, e.to.y - g.y) > 4.6) { e.to = null; let best = -1; near(g, g.x, g.y, 4.2, (b, d) => { const v = b.max * 4 + (b.full ? 30 : 0) - d * 6 - Math.hypot(b.x - e.x, b.y - e.y) * 6 + ((i * 7 + b.ph * 9) % 5); if (v > best) { best = v; e.to = b; } }); }
       const a = i * TAU / 3 + g.t * .3, hx = e.to ? e.to.x : g.x + Math.cos(a) * .9, hy = e.to ? e.to.y : g.y + Math.sin(a) * .9, dx = hx - e.x, dy = hy - e.y, d = Math.hypot(dx, dy) || 1, stop = e.to ? reach * .75 : .15; if (d > stop) { const v = Math.min(5.2, d * 6); e.x += dx / d * v * dt; e.y += dy / d * v * dt; e.dir = Math.atan2(dy, dx); e.run += v * dt; }
-      if (e.to && d < reach && e.cd <= 0) { e.cd = (big ? .42 : L >= 2 ? .5 : .8) * pace(g); e.lick = .14; e.lx = e.to.x; e.ly = e.to.y; e.dir = Math.atan2(e.to.y - e.y, e.to.x - e.x); say(g, "lick", e.to.x, e.to.y); if (big) near(g, e.lx, e.ly, .75, b => hurt(g, b, dmg, "gecko")); else hurt(g, e.to, dmg, "gecko"); }
+      if (e.to && d < reach && e.cd <= 0) { e.cd = (big ? .38 : L >= 2 ? .4 : .65) * pace(g); e.lick = .14; e.lx = e.to.x; e.ly = e.to.y; e.dir = Math.atan2(e.to.y - e.y, e.to.x - e.x); say(g, "lick", e.to.x, e.to.y); if (big) near(g, e.lx, e.ly, .75, b => hurt(g, b, dmg, "gecko")); else hurt(g, e.to, dmg, "gecko"); }
     });
   }
   function cooker(g, dt) {   // stands where you put it: three whistles, then the blast
@@ -121,13 +121,17 @@ const Gear = (() => {
   function run(g, dt) { fan(g, dt); coil(g, dt); racket(g, dt); slipper(g, dt); gecko(g, dt); cooker(g, dt); net(g, dt); bats(g, dt); plate(g, dt); vacuum(g, dt); torch(g, dt); }
 
   // ---------- what is offered ----------
-  function offer(g) {
-    const big = BIG.find(k => !lvl(g, k) && Object.entries(GEAR[k].needs).every(([n, l]) => lvl(g, n) >= l)), out = big ? [big] : [], w = WEAPONS.filter(k => lvl(g, k)).length, p = REST.filter(k => lvl(g, k)).length, bag = [];
+  function pool(g) {   // everything that could come up now, and how likely each one is
+    const w = WEAPONS.filter(k => lvl(g, k)).length, p = REST.filter(k => lvl(g, k)).length, bag = [];
     for (const k of [...WEAPONS, ...REST]) { const l = lvl(g, k), G = GEAR[k]; if (G.own && G.own !== g.who || !l && g.shut.includes(k) || l >= G.max || (!l && (G.weapon ? w >= SLOTS : p >= SLOTS2))) continue; bag.push([k, l ? 1.5 : G.weapon ? 1.15 : .8]); }
-    while (out.length < 3 && bag.length) { let r = g.rnd() * bag.reduce((a, b) => a + b[1], 0), i = 0; while ((r -= bag[i][1]) > 0 && i < bag.length - 1) i++; out.push(bag.splice(i, 1)[0][0]); }
+    return bag;
+  }
+  function offer(g, not = []) {   // not: cards that were just shown, they only fill up what is left. A big form that is ready always comes first
+    const big = BIG.find(k => !lvl(g, k) && Object.entries(GEAR[k].needs).every(([n, l]) => lvl(g, n) >= l)), out = big ? [big] : [], all = pool(g);
+    for (const bag of [all.filter(([k]) => !not.includes(k)), all.filter(([k]) => not.includes(k))]) while (out.length < 3 && bag.length) { let r = g.rnd() * bag.reduce((a, b) => a + b[1], 0), i = 0; while ((r -= bag[i][1]) > 0 && i < bag.length - 1) i++; out.push(bag.splice(i, 1)[0][0]); }
     return out.length ? out : ["water"];
   }
   function take(g, k) { if (k === "water") g.hp = Math.min(g.hpMax, g.hp + 30); else g.gear[k] = lvl(g, k) + 1; if (k === "blanket") { g.hpMax += 15; g.hp += 15; } }
-  return { GEAR, WEAPONS, REST, BIG, SLOTS, SLOTS2, link, run, lvl, pace, offer, take, fanReach, fanWide, candleRing, candleHeat };
+  return { GEAR, WEAPONS, REST, BIG, SLOTS, SLOTS2, link, run, lvl, pace, pool, offer, take, fanReach, fanWide, candleRing, candleHeat };
 })();
 if (typeof module !== "undefined") module.exports = Gear;

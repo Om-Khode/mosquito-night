@@ -1,4 +1,4 @@
-// Everything you see of the night: the roof in three kinds of light, sprites, smoke, water, sparks. Reads the rules' state, never changes it.
+// Everything you see of the night: the roof in three kinds of light, sprites, smoke, water, sparks. Reads the rules' state and leaves it as it was.
 const Draw = (() => {
   'use strict';
   const TAU = Math.PI * 2, T = Math.cos(35 * Math.PI / 180), Z = Math.sin(35 * Math.PI / 180), L0 = -2, T0 = -3, BW = 34, BH = 25.5, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -111,8 +111,14 @@ const Draw = (() => {
   function takeZaps() { const n = zaps; if (n) { flash(g.x + rnd(-.5, .5), g.y + rnd(-.5, .5), 2.6 + Math.min(1.6, n * .12), (.32 + .03 * Math.min(12, n)) * (1 - dawn), .13, tint.blue); zaps = 0; } return n; }
 
   // ---------- the picture, every frame ----------
-  let lastTick = -1;
-  function frame(dt, m) {
+  // The rules move 60 times a second, many screens show 120 pictures. So everything that moves is drawn between its last two places, k of the way, and then put back. Without this you shiver when you slide
+  const moving = f => { f(g); for (const b of g.bugs) f(b); for (const d of g.drops) if (d.on) f(d); for (const l of [g.geckos, g.bats, g.balls]) for (const e of l) f(e); if (g.cat) f(g.cat); if (g.torch) f(g.torch); };
+  const mark = () => moving(o => { o.ox = o.x; o.oy = o.y; });   // to be called before each step of the rules
+  function frame(dt, m, k = 1) {
+    if (k >= 1) { picture(dt, m); return; } moving(o => { o.tx = o.x; o.ty = o.y; if (o.ox !== undefined) { o.x += (o.ox - o.x) * (1 - k); o.y += (o.oy - o.y) * (1 - k); } }); picture(dt, m); moving(o => { o.x = o.tx; o.y = o.ty; });
+  }
+  let lastTick = -1, me = [0, 0];
+  function picture(dt, m) {
     mode = m; time += dt; const t = g.t, vw = w / P, vh = h / P / T, hold = () => { camX = vw >= BW ? 15 : clamp(camX, L0 + vw / 2, L0 + BW - vw / 2); camY = vh >= BH ? 9.75 : clamp(camY, T0 + vh / 2, T0 + BH - vh / 2); };
     let want = g.power ? 1 : 0; for (const p of g.plan) if (p.k === 'cut') { if (t > p.at - 1.6 && t < p.at) want = Math.random() < .35 ? .25 : 1; if (t >= p.at + p.last && t < p.at + p.last + .9) want = Math.random() < .4 ? .1 : .9; } pw += (want - pw) * Math.min(1, dt * (want < pw ? 26 : 18));
     if (g.over !== 'sunrise') dawn = clamp((t - g.last + 32) / 32, 0, 1) * .42; else dawn = Math.min(1, dawn + dt * .28);
@@ -142,6 +148,7 @@ const Draw = (() => {
     if (mode === 'play' || mode === 'cards' || mode === 'pause') { bar(); arrows(); } camX = cx; camY = cy;
   }
   function you(a) {
+    me = [w / 2 - X(g.x), h / 2 - Y(g.y)];
     const s = Math.hypot(g.slide[0], g.slide[1]), step = g.moving && mode === 'play' ? Math.floor(g.t * 7.4 * PEOPLE_PACE()) % 4 : 3, row = flare > .30 ? 4 : flare > .10 || s > 3 ? 5 : flare > 0 || s > 1.5 ? 4 : g.moving ? step : 3, up = INFO[g.who].up, breathe = row === 3 ? 1 + .008 * Math.sin(time * 2.2) : 1;
     put(g.who, col(g.face), row, g.x, g.y, up + (row < 3 && step % 2 ? .02 : 0), 1, a, red * .4, breathe);
     if (a === 1 && s > 1.5 && Rules.isWet(g, g.x, g.y) && Math.random() < .8) spray(g.x, g.y, 3, Math.atan2(-g.slide[1], -g.slide[0]), .7, 2.6, .03);
@@ -240,5 +247,5 @@ const Draw = (() => {
   function joystick(grip) { const k = w / innerWidth; ctx.globalAlpha = .35; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(grip.x * k, grip.y * k, 58 * k, 0, TAU); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(grip.nx * k, grip.ny * k, 22 * k, 0, TAU); ctx.fill(); }
   function portrait(who, canvas, dir = 4) { const q = INFO[who], p = q.px, s = canvas.width, k = .62, x = canvas.getContext('2d'); x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, s, canvas.height); x.drawImage(I[who], (dir + (1 - k) / 2) * p, (3 + (1 - k) / 2 - .02) * p, k * p, k * p, 0, 0, s, s); }
   function reset(game, lookX, lookY) { g = game; for (const q of g.water) q.gone = 0; fx = []; bits = []; falling = []; flashes = []; swings = []; streaks = []; lines = []; drops = []; dust = []; sky = []; puffs = []; clang = 0; dx2.clearRect(0, 0, decal.width, decal.height); pw = 1; dawn = red = shake = soak = flare = wet = zaps = 0; if (g.mod.wet) soak = 1; lastTick = -1; camX = lookX ?? g.x; camY = lookY ?? g.y; }
-  return { load, prepare, size, frame, react, takeZaps, joystick, portrait, reset, get dawn() { return dawn; }, get time() { return time; }, slower() { if (quality > .5) { quality *= .85; size(); } }, toWorld: (cx, cy) => { const k = innerWidth / w; return [cx - X(g.x) * k, (cy - Y(g.y, .7) * k) / T]; } };
+  return { load, prepare, size, frame, mark, get me() { return me; }, react, takeZaps, joystick, portrait, reset, get dawn() { return dawn; }, get time() { return time; }, slower() { if (quality > .5) { quality *= .85; size(); } }, toWorld: (cx, cy) => { const k = innerWidth / w; return [cx - X(g.x) * k, (cy - Y(g.y, .7) * k) / T]; } };
 })();

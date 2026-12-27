@@ -46,14 +46,18 @@ function leads(k) {   // what this pick can grow into, in one or two short lines
   if (mine.length) return mine.slice(0, 2).map(b => `Full ${GEAR[full(b)].name} and ${GEAR[Object.keys(GEAR[b].needs)[1]].name} make ${GEAR[b].name}`).join('<br>'); return l.length ? 'Goes well with ' + l.map(b => GEAR[other(b)].name).join(' and ') : '';
 }
 let cardsAt = 0;
-function cards() {
-  mode = 'cards'; $('#news').classList.remove('on'); cardsAt = performance.now(); Sound.level(); $('#cards h2').textContent = { gift: 'It dropped something. Pick one.', trunk: 'In the old trunk. Pick one.', early: 'Before you go out. Pick one.' }[g.why] || 'Pick one';
+function cards(again) {   // again: other cards for the same pick
+  mode = 'cards'; $('#news').classList.remove('on'); hint(''); cardsAt = performance.now(); Sound.calm(true); if (!again) Sound.level(); $('#cards h2').textContent = { gift: 'It dropped something. Pick one.', trunk: 'In the old trunk. Pick one.', early: 'Before you go out. Pick one.' }[g.why] || 'Pick one';
   $('#row').innerHTML = g.choices.map(k => {
     const G = GEAR[k], l = g.gear[k] || 0, em = G.big || k === 'water' ? '' : leads(k);
     return `<button class="card ${G.big ? 'big' : ''}"><img src="${icon(k)}" alt=""><strong>${G.name}</strong>${G.max < 9 && !G.big ? `<u>${Array.from({ length: G.max }, (_, j) => `<i class="${j < l ? 'f' : j === l ? 'n' : ''}"></i>`).join('')}</u>` : ''}<span>${k === 'water' ? G.text[0] : G.text[l]}</span>${em ? `<em>${em}</em>` : ''}</button>`;
   }).join(''); $('#cards').hidden = false; stopStick();
+  $('#roll').innerHTML = `Other cards<small>${g.rolls} left</small>${TOUCH ? '' : '<kbd>R</kbd>'}`; $('#roll').disabled = !Rules.canReroll(g); $('#pass').innerHTML = `Skip, get ${Rules.SIPPED} blood<small>${g.skips} left</small>${TOUCH ? '' : '<kbd>Q</kbd>'}`; $('#pass').disabled = !g.skips;
 }
-function take(i) { if (mode !== 'cards' || performance.now() - cardsAt < 220 || !g.choices || !g.choices[i]) return; Rules.choose(g, g.choices[i]); events(); if (g.choices) { cards(); return; } $('#cards').hidden = true; mode = 'play'; hud(); }
+const early = () => mode !== 'cards' || performance.now() - cardsAt < 220;   // so that a click meant for something else does not count
+function picked() { events(); if (g.choices) { cards(); return; } $('#cards').hidden = true; mode = 'play'; Sound.calm(false); hud(); }
+$('#roll').onclick = () => { if (early() || !Rules.reroll(g)) return; events(); cards(true); }; $('#pass').onclick = () => { if (!early() && Rules.skip(g)) picked(); };
+function take(i) { if (early() || !g.choices || !g.choices[i]) return; Rules.choose(g, g.choices[i]); picked(); }
 $('#row').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) take([...$('#row').children].indexOf(b)); });
 
 const BY = { splash: 'Tipped water', slide: 'Sliding', truck: 'Fogging truck', cat: 'The cat' };
@@ -74,7 +78,7 @@ function news(next) {   // what this night opened, or how close it came to the n
   const near = Object.values(GOALS).filter(q => !save.done.includes(q.key)).map(q => [Math.min(q.of, q.now(g)) / q.of, q]).filter(([v]) => v >= .3).sort((a, b) => b[0] - a[0])[0]; if (near) { const q = near[1]; line(face(q), q.text, `This night: ${far(q, q.now(g))}. It opens: ${nameOf(q)}.`); n.lastChild.className = 'near'; }
 }
 const far = (q, v) => q.clock ? `you got to ${spoken(v)}` : `${Math.floor(v)} of ${q.of}`;
-$('#copy').onclick = async () => { const from = Math.max(0, save.tries.length - 12), t = `Mosquito Night, test 4\nNights open: ${Nights.nightsOpen(save)} of 7. Goals: ${save.done.length} of ${Object.keys(GOALS).length}\n` + save.tries.slice(from).map((r, i) => `Try ${from + i + 1}, night ${r.night}, ${PEOPLE[r.who].name}: ${r.won ? 'survived until sunrise' : `bitten out at ${r.at} (${r.t} s)`}, level ${r.level}, ${r.kills} killed, ${r.tipped} waters, ${r.opened} trunk${r.opened === 1 ? '' : 's'}. ${r.gear}`).join('\n'); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } $('#copy').textContent = 'Copied'; };
+$('#copy').onclick = async () => { const from = Math.max(0, save.tries.length - 12), t = `Mosquito Night, test 5\nNights open: ${Nights.nightsOpen(save)} of 7. Goals: ${save.done.length} of ${Object.keys(GOALS).length}\n` + save.tries.slice(from).map((r, i) => `Try ${from + i + 1}, night ${r.night}, ${PEOPLE[r.who].name}: ${r.won ? 'survived until sunrise' : `bitten out at ${r.at} (${r.t} s)`}, level ${r.level}, ${r.kills} killed, ${r.tipped} waters, ${r.opened} trunk${r.opened === 1 ? '' : 's'}. ${r.gear}`).join('\n'); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } $('#copy').textContent = 'Copied'; };
 
 // ---------- start page: which night, and who ----------
 const LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>', SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>';
@@ -99,7 +103,7 @@ function title() {   // the picture behind the start page
 }
 function page(head, fill) { $('#page h2').textContent = head; $('#body').replaceChildren(); $('#body').className = fill === goalList ? 'goals' : 'help'; fill($('#body')); $('#start').hidden = true; $('#page').hidden = false; $('#page').scrollTop = 0; }
 function goalList(n) { for (const q of Object.values(GOALS)) { const done = save.done.includes(q.key), v = done ? q.of : save.best[q.key] || 0, d = document.createElement('div'), s = document.createElement('div'); d.className = done ? 'done' : ''; s.innerHTML = `<strong>${nameOf(q)}</strong><span>${q.text}</span>${done || q.of === 1 ? '' : `${bar(q, v)}<small>Best so far: ${v ? far(q, v) : 'nothing yet'}</small>`}`; d.append(face(q, 128), s); if (done) { const c = document.createElement('u'); c.textContent = 'Open'; d.append(c); } n.append(d); } }
-function helpList(n) { n.innerHTML = `<ul>${[TOUCH ? 'Drag anywhere to walk. Everything you own hits by itself.' : 'Walk with WASD, arrow keys, or drag. Everything you own hits by itself.', TOUCH ? 'Tap the blanket button to shake off the ones that sit on you. On a wet floor it makes you slide.' : 'Space shakes the blanket: it throws off the ones that sit on you. On a wet floor it makes you slide.', 'Standing water breeds more of them. Tip it over early to stay safe, or late for much more loot.', 'Red drops from full ones give your blood back.', 'Stand next to an old trunk for three seconds and you get a free pick. It will not be quiet.', 'A full weapon and its partner make a big form. The cards tell you which go together.', 'Each sunrise opens the next night. There are seven.'].map(t => `<li>${t}</li>`).join('')}</ul>`; }
+function helpList(n) { n.innerHTML = `<ul>${[TOUCH ? 'Drag anywhere to walk. Everything you own hits by itself.' : 'Walk with WASD, arrow keys, or drag. Everything you own hits by itself.', TOUCH ? 'Tap the blanket button to shake off the ones that sit on you. On a wet floor it makes you slide.' : 'Space shakes the blanket: it throws off the ones that sit on you. On a wet floor it makes you slide.', 'Standing water breeds more of them. Tip it over early to stay safe, or late for much more loot.', 'Red drops from full ones give your blood back.', 'Stand next to an old trunk for three seconds and you get a free pick. It will not be quiet.', 'A full weapon and its partner make a big form. The cards tell you which go together.', 'No good card? Three times a night you can ask for others, and twice you can skip and get some blood back.', 'Each sunrise opens the next night. There are seven.'].map(t => `<li>${t}</li>`).join('')}</ul>`; }
 $('#list').onclick = () => page('Goals', goalList); $('#help').onclick = () => page('How to play', helpList); $('#back').onclick = home;
 function noSigns() { signs = []; clearTimeout(goals.t); goals.t = 0; $('#goal').classList.remove('on'); }
 function home() { keep(); noSigns(); $('#end').hidden = $('#hud').hidden = $('#cards').hidden = $('#page').hidden = $('#leave').hidden = true; $('#news').classList.remove('on'); hint(''); now = []; title(); showNow(); menu(); $('#start').hidden = false; }
@@ -113,7 +117,7 @@ function speaker() { $('#snd').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4
 
 // ---------- walking and shaking ----------
 const keys = new Set, MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }; let grip = null, wants = 0; const stopStick = () => { grip = null; }, shakeIt = () => { if (mode === 'play') wants = performance.now(); };
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (MOVE[e.code]) { keys.add(e.code); e.preventDefault(); } else if (e.code === 'Space' && (mode === 'play' || mode === 'over')) { e.preventDefault(); if (!e.repeat) shakeIt(); } else if (/^(Digit|Numpad)[123]$/.test(e.code)) take(+e.code.slice(-1) - 1); else if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(mode !== 'pause'); else if (e.code === 'KeyM' && !e.repeat) $('#snd').click(); else if (e.code === 'Enter' && !e.repeat && !(document.activeElement instanceof HTMLButtonElement && document.activeElement.offsetParent)) { const b = [...document.querySelectorAll('#page:not([hidden]) .go, #start:not([hidden]) .go, #end:not([hidden]) .go')].find(q => !q.hidden && !q.disabled); if (b) b.click(); } });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (MOVE[e.code]) { keys.add(e.code); e.preventDefault(); } else if (e.code === 'Space' && (mode === 'play' || mode === 'over')) { e.preventDefault(); if (!e.repeat) shakeIt(); } else if (/^(Digit|Numpad)[123]$/.test(e.code)) take(+e.code.slice(-1) - 1); else if (mode === 'cards' && (e.code === 'KeyR' || e.code === 'KeyQ')) { if (!e.repeat) $(e.code === 'KeyR' ? '#roll' : '#pass').click(); } else if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(mode !== 'pause'); else if (e.code === 'KeyM' && !e.repeat) $('#snd').click(); else if (e.code === 'Enter' && !e.repeat && !(document.activeElement instanceof HTMLButtonElement && document.activeElement.offsetParent)) { const b = [...document.querySelectorAll('#page:not([hidden]) .go, #start:not([hidden]) .go, #end:not([hidden]) .go')].find(q => !q.hidden && !q.disabled); if (b) b.click(); } });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); stopStick(); });
 const cv = $('#c'); cv.addEventListener('pointerdown', e => { if (mode === 'pause') { pause(false); return; } if (mode !== 'play') return; if (e.button === 2) { shakeIt(); return; } if (grip) { shakeIt(); return; } cv.setPointerCapture(e.pointerId); grip = { id: e.pointerId, x: e.clientX, y: e.clientY, nx: e.clientX, ny: e.clientY, mouse: e.pointerType === 'mouse' }; });
 cv.addEventListener('pointermove', e => { if (!grip || e.pointerId !== grip.id) return; grip.nx = e.clientX; grip.ny = e.clientY; if (!grip.mouse) { const dx = grip.nx - grip.x, dy = grip.ny - grip.y, l = Math.hypot(dx, dy), m = 58; if (l > m) { grip.x += dx * (1 - m / l); grip.y += dy * (1 - m / l); } } });
@@ -130,19 +134,19 @@ function coach() {
 }
 
 // ---------- main loop ----------
-let prev = 0, owed = 0, beat = 0, slow = 0, frames = 0;
+let prev = 0, owed = 0, beat = 0, slow = 0, frames = 0; const frozen = () => mode === 'pause' || mode === 'cards';   // then the last picture simply stays: nothing trembles, and the graphics card rests
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - prev) / 1000); prev = now; if (!g) return;
   if (mode === 'play') {
-    if (Math.abs(dt - Rules.DT) < .0035) owed = Math.max(owed, 0) * .5 + Rules.DT; else owed += dt; let n = 0; const [mx, my] = push();
-    while (owed >= Rules.DT * .98 && n < 4 && mode === 'play') { owed -= Rules.DT; n++; const s = wants && now - wants < 350; Rules.step(g, mx, my, s); if (s && g.shakeIn > Rules.SHAKE - .1) wants = 0; events(); } if (n === 4) owed = 0;
+    owed = Math.min(owed + dt, Rules.DT * 4); const [mx, my] = push();
+    while (owed >= Rules.DT && mode === 'play' && !g.choices) { owed -= Rules.DT; Draw.mark(); const s = wants && now - wants < 350; Rules.step(g, mx, my, s); if (s && g.shakeIn > Rules.SHAKE - .1) wants = 0; events(); }
     Sound.zaps(Draw.takeZaps()); hud(); if (g.choices && mode === 'play') cards(); if (mode === 'play') { coach(); if (g.tick % 6 === 0) goals(); }
   } else if (mode === 'over') {
     for (const b of g.bugs) { const sun = g.over === 'sunrise', d = sun ? Math.atan2(b.y - g.y, b.x - g.x) : Math.atan2(g.y - b.y, g.x - b.x) + Math.sin(Draw.time * 3 + b.ph) * .9, v = sun ? 4.5 : 1.6; b.mode = 'fly'; b.stun = 0; b.dir = d; b.x += Math.cos(d) * v * dt; b.y += Math.sin(d) * v * dt; } showClock(g.t, true);
   }
-  Draw.frame(mode === 'pause' || mode === 'cards' ? 0 : dt, mode); if (mode === 'play' && grip && !grip.mouse) Draw.joystick(grip); if ((beat += dt) > .1) { beat = 0; Sound.tick(g, mode === 'play', Draw.dawn); }
+  if (!frozen()) Draw.frame(dt, mode, mode === 'play' ? owed / Rules.DT : 1); if (mode === 'play' && grip && !grip.mouse) Draw.joystick(grip); if ((beat += dt) > .1) { beat = 0; Sound.tick(g, mode === 'play', Draw.dawn); }
   if (mode === 'play' && dt < .09) { slow += dt; if (++frames === 90) { if (slow / 90 > .0215) Draw.slower(); slow = 0; frames = 0; } }   // keeps it smooth on weak machines: fewer pixels
 }
-addEventListener('resize', () => { if (mode !== 'wait') Draw.size(); });
+addEventListener('resize', () => { if (mode === 'wait') return; Draw.size(); if (frozen()) Draw.frame(0, mode, clamp(owed / Rules.DT, 0, 1)); });
 Promise.all([Draw.load(cv, k => { $('#wait').textContent = `Night is falling… ${Math.round(k * 100)}%`; }), document.fonts.load('700 20px Schibsted')]).then(() => { Draw.prepare(); Draw.size(); speaker(); home(); $('#wait').hidden = true; requestAnimationFrame(t => { prev = t; frame(t); }); }).catch(e => { $('#wait').textContent = 'Could not load the pictures: ' + (e.message || e); });
 window.M = { get g() { return g; }, get mode() { return mode; }, get save() { return save; }, take, push, begin, home, shakeIt };   // for the tests

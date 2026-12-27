@@ -57,3 +57,22 @@ test("Sweet blood meets twice as many", () => { const n = who => { const g = N.s
 
 test("one of a stream that was knocked about turns on you instead of floating along for ever", () => { const g = quiet(); N.stream(g, 10, 0); run(g, 1.6); run(g, .1, 0, 0, true); run(g, 1.5); assert.ok(g.bugs.every(b => b.mode !== "pass" || Math.hypot(b.vx, b.vy) > 6)); });
 test("each surprise says in a few words what it does", () => { for (const k of Object.keys(N.SURPRISE)) { const g = quiet(); g.plan = [{ k, at: 0, last: 5 }]; run(g, .1); const e = seen(g, "news")[0]; assert.ok(e.a.text && e.a.does && e.a.does.length < 80, k); assert.strictEqual(e.a.last, 5); } });
+
+// ---------- other cards, and skipping ----------
+const offered = (o = {}) => { const g = N.start({ seed: 3, ...o }); g.plan = []; g.trunkPlan = []; g.xp = g.need; N.step(g, 0, 0, false); assert.ok(g.choices); return g; };
+test("other cards: three times a night, and never one of the cards just shown", () => {
+  const g = offered(); assert.strictEqual(g.rolls, 3);
+  for (let left = 2; left >= 0; left--) { const old = g.choices.slice(), gear = JSON.stringify(g.gear); assert.ok(N.canReroll(g)); assert.ok(N.reroll(g)); assert.strictEqual(g.rolls, left); assert.strictEqual(g.choices.length, 3); assert.ok(g.choices.every(k => !old.includes(k)), old + " / " + g.choices); assert.strictEqual(JSON.stringify(g.gear), gear); }
+  const last = g.choices.slice(); assert.ok(!N.canReroll(g)); assert.ok(!N.reroll(g)); assert.deepStrictEqual(g.choices, last); assert.strictEqual(g.rolls, 0);
+});
+test("other cards never take a big form away", () => { const g = offered(); g.gear = { racket: 5, tea: 1 }; g.choices = N.offer(g); assert.strictEqual(g.choices[0], "thunder"); const old = g.choices.slice(1); assert.ok(N.reroll(g)); assert.strictEqual(g.choices[0], "thunder"); assert.ok(g.choices.slice(1).every(k => !old.includes(k))); });
+test("other cards cost nothing when there are no others", () => {
+  const g = offered(); g.gear = { racket: 5, coil: 5, slipper: 5, candle: 5, tea: 3, chilli: 3, blanket: 2, thunder: 1, rain: 1, lamps: 1 }; g.choices = N.offer(g); assert.deepStrictEqual(g.choices, ["blanket"]); assert.ok(!N.canReroll(g)); assert.ok(!N.reroll(g)); assert.strictEqual(g.rolls, 3); assert.deepStrictEqual(g.choices, ["blanket"]);
+  g.gear.tea = 2; g.choices = ["blanket", "tea"]; assert.ok(!N.canReroll(g)); g.gear.slipper = 4; g.gear.candle = 4; delete g.gear.rain; delete g.gear.lamps; g.choices = ["blanket", "tea", "slipper"]; assert.ok(N.canReroll(g)); assert.ok(N.reroll(g)); assert.ok(g.choices.includes("candle")); assert.strictEqual(new Set(g.choices).size, 3);
+});
+test("skipping: twice a night, gives a little blood, takes no card", () => {
+  const g = offered(); assert.strictEqual(g.skips, 2); g.hp = 50; const gear = JSON.stringify(g.gear); assert.ok(N.skip(g)); assert.strictEqual(g.skips, 1); assert.strictEqual(g.hp, 70); assert.strictEqual(g.choices, null); assert.strictEqual(JSON.stringify(g.gear), gear);
+  g.hp = g.hpMax - 5; g.xp = g.need; N.step(g, 0, 0, false); assert.ok(N.skip(g)); assert.ok(g.hp <= g.hpMax); assert.strictEqual(g.skips, 0); g.xp = g.need; N.step(g, 0, 0, false); assert.ok(g.choices); assert.ok(!N.skip(g)); assert.ok(g.choices);
+});
+test("after skipping, the next pick that is waiting comes up", () => { const g = offered(); g.gift = 1; N.skip(g); assert.ok(g.choices); assert.strictEqual(g.why, "gift"); });
+test("no other cards and no skipping while nothing is offered", () => { const g = N.start({ seed: 3 }); assert.ok(!N.canReroll(g)); assert.ok(!N.reroll(g)); assert.ok(!N.skip(g)); assert.strictEqual(g.rolls, 3); assert.strictEqual(g.skips, 2); });

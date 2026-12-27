@@ -9,6 +9,7 @@ function pick(S, g, order = ORDER) {   // big forms first, then finish what is s
   const v = k => { const G = S.GEAR[k], l = g.gear[k] || 0, i = order.indexOf(k); if (G.big) return 100; let s = i < 0 ? 0 : 20 - i * 2; if (l) s += 8 + l; if (!G.weapon && g.hp < g.hpMax * .5 && k === "blanket") s += 10; return s; };
   return g.choices.slice().sort((a, b) => v(b) - v(a))[0];
 }
+const dull = (S, g, order = ORDER) => g.choices.every(k => !S.GEAR[k].big && !g.gear[k] && (order.indexOf(k) < 0 || order.indexOf(k) > 4));   // nothing it wants: asks for other cards
 function move(S, g, m, o = {}) {   // m: what it remembers between looks. Returns [x, y, shake]
   if (m.wait > 0) { m.wait--; return m.go; } m.wait = 4;
   const speed = S.speedOf ? S.speedOf(g) : 2.9, near = []; let close = 0, sitting = 0, lines = 0;
@@ -39,7 +40,7 @@ function move(S, g, m, o = {}) {   // m: what it remembers between looks. Return
   }
   return m.go = [go[0], go[1], sitting >= 3 || (sitting && low)];
 }
-function night(S, { seed, who, taste, mod, play, night, shut }) { const g = S.start({ seed, who, mod, night, shut }), m = {}; while (!g.over) { if (g.choices) { S.choose(g, pick(S, g, taste)); continue; } let [x, y, s] = play === "still" ? [0, 0, true] : move(S, g, m); if (play === "noshake") s = false; S.step(g, x, y, s); g.ev.length = 0; } return g; }
+function night(S, { seed, who, taste, mod, play, night, shut }) { const g = S.start({ seed, who, mod, night, shut }), m = {}; while (!g.over) { if (g.choices) { while (dull(S, g, taste) && S.reroll(g)); S.choose(g, pick(S, g, taste)); continue; } let [x, y, s] = play === "still" ? [0, 0, true] : move(S, g, m); if (play === "noshake") s = false; S.step(g, x, y, s); g.ev.length = 0; } return g; }
 module.exports = { pick, move, night, tasteFor, ORDER };
 if (require.main === module) {   // node expert.js <rules file> <nights> [seed]
   const S = require(require("path").resolve(process.argv[2])), n = +process.argv[3] || 4, s0 = +process.argv[4] || 1, who = process.argv[5], R = [];

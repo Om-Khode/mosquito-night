@@ -4,12 +4,12 @@ const Nights = ((Gear, People) => {
   // late: how much tougher they get towards the morning. bite: how much blood each bite costs. Measured with test/compare.js week, so that each night is a bit harder than the one before
   const NIGHTS = [
     { name: "The first night", text: "Nothing special yet. That is bad enough.", rules: {} },
-    { name: "It rained all day", text: "Wet floor all night: every shake is a long slide. Tipped water fills up twice as fast.", rules: { wet: true, refill: 31, late: 4, bite: 1.2 } },
-    { name: "Two by two", text: "The big ones hunt in pairs. Twice the danger, twice the loot.", rules: { pairs: true, late: 4.2, bite: 1.2 } },
-    { name: "Bad wiring", text: "Three power cuts instead of one.", rules: { cuts: 3, late: 4.8, bite: 1.25 } },
-    { name: "They tell the others", text: "One that drinks from you and gets away comes back as a tiger.", rules: { turn: true, late: 4.9, bite: 1.2 } },
-    { name: "Two mothers", text: "One comes early. Her sister comes later.", rules: { mothers: 2, late: 4.3, bite: 1.1 } },
-    { name: "The longest night", text: "The sun comes up one hour later.", rules: { longer: 46, late: 4.6, bite: 1.1 } },
+    { name: "It rained all day", text: "Wet floor all night: every shake is a long slide. Tipped water fills up twice as fast.", rules: { wet: true, refill: 31, late: 1.7, bite: .9 } },
+    { name: "Two by two", text: "The big ones hunt in pairs. Twice the danger, twice the loot.", rules: { pairs: true, late: 2, bite: .92 } },
+    { name: "Bad wiring", text: "Three power cuts instead of one.", rules: { cuts: 3, late: 2.4, bite: .93 } },
+    { name: "They tell the others", text: "One that drinks from you and gets away comes back as a tiger.", rules: { turn: true, late: 2.3, bite: .93 } },
+    { name: "Two mothers", text: "One comes early. Her sister comes later.", rules: { mothers: 2, late: 2.3, bite: .93 } },
+    { name: "The longest night", text: "The sun comes up one hour later.", rules: { longer: 46, late: 2.4, bite: .94 } },
   ];
   const nr = n => clamp(Math.round(n) || 1, 1, NIGHTS.length), rulesFor = n => Object.assign({}, ...NIGHTS.slice(0, nr(n)).map(q => q.rules));
 
