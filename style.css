@@ -152,4 +152,10 @@ h1 { font-weight: 900; font-size: clamp(50px, min(7.4vw, 11vh), 98px); line-heig
   #who { gap: 6px; } #who button { border-radius: 11px; padding: 1px; } #about { min-height: 112px; margin-bottom: 14px; } #about strong { font-size: 21px; } #start #about p { font-size: 16px; } #now { top: calc(56px + env(safe-area-inset-top)); font-size: 12.5px; }
   #by div { grid-template-columns: 28px 112px 1fr 40px; }
 }
-@media (max-height: 560px) and (min-width: 560px) { .card { min-height: 0; padding: 10px 14px; } .card img { width: 76px; height: 76px; } #cards { gap: 8px; } h1 { font-size: 46px; margin-bottom: 10px; } #start p { font-size: 15px; margin-bottom: 12px; } #nights button { height: 36px; } #rule { min-height: 0; margin-bottom: 8px; } #who { max-width: 360px; } #about { min-height: 0; } }
+@media (max-width: 480px) {   /* phones held upright: how many you killed goes under the buttons, the sign of a surprise under that */
+  #side { width: 74px; flex-wrap: wrap; gap: 5px 6px; } #kills { order: 1; flex: none; font-size: 16px; white-space: nowrap; } #kills small { display: inline; margin-left: 4px; }
+  #now { left: 152px; right: 10px; top: calc(82px + env(safe-area-inset-top)); flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+  #news { top: max(17%, 142px); } #leave { top: calc(max(17%, 142px) + 84px); }
+}
+@media (max-width: 350px) { #led { width: 90px; height: 28px; } }
+@media (max-height: 560px) and (min-width: 560px) { #news { top: 112px; } #news small { max-width: 23em; } #leave { top: 200px; } .card { min-height: 0; padding: 10px 14px; } .card img { width: 76px; height: 76px; } #cards { gap: 8px; } h1 { font-size: 46px; margin-bottom: 10px; } #start p { font-size: 15px; margin-bottom: 12px; } #nights button { height: 36px; } #rule { min-height: 0; margin-bottom: 8px; } #who { max-width: 360px; } #about { min-height: 0; } }
