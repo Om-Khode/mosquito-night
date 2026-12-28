@@ -11,7 +11,7 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } ca
 // ---------- short messages ----------
 function say(t, ms = 1600, does = '') { if (!t) return; const n = $('#news'); n.textContent = t; if (does) { const s = document.createElement('small'); s.textContent = does; n.append(s); } n.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => n.classList.remove('on'), ms); }
 function hint(t) { const n = $('#tip'); if (t && n.textContent !== t) n.textContent = t; n.classList.toggle('on', !!t); }
-function events() { for (const e of g.ev.splice(0)) { Draw.react(e); Sound.react(e); if (e.k === 'news') { say(e.a.text, e.a.does ? 5200 : 2200, e.a.does); if (e.a.last) now.push({ text: e.a.text, does: e.a.does, from: g.t, last: e.a.last }); } else if (e.k === 'splash') say(e.a.eggs > Rules.JACKPOT ? 'Jackpot' : 'Tipped over', 900); else if (e.k === 'die' && e.a.kind === 'queen') say('Got her'); else if (e.k === 'shake') { if (e.a.wet) save.knows.slide = 1; if (e.a.n) save.knows.shake = 1; } else if (e.k === 'lost' || e.k === 'sun') finish(); } }
+function events() { for (const e of g.ev.splice(0)) { Draw.react(e); Sound.react(e); if (e.k === 'news') { say(e.a.text, e.a.does ? 5200 : 2200, e.a.does); if (e.a.last) now.push({ text: e.a.text, does: e.a.does, from: g.t, last: e.a.last }); } else if (e.k === 'splash') e.a.eggs > Rules.JACKPOT ? say('Jackpot', 2800, 'That water was full of eggs: about five times the loot.') : say('Tipped over', 900); else if (e.k === 'die' && e.a.kind === 'queen') say('Got her'); else if (e.k === 'shake') { if (e.a.wet) save.knows.slide = 1; if (e.a.n) save.knows.shake = 1; } else if (e.k === 'lost' || e.k === 'sun') finish(); } }
 
 // ---------- goals: a small sign in the corner when one is reached ----------
 const nameOf = q => q.who ? PEOPLE[q.key].name : GEAR[q.key].name, opens = q => q.who ? `${nameOf(q)} can sleep on the roof now.` : `${nameOf(q)} can turn up on your cards now.`;
@@ -73,8 +73,8 @@ function finish() {
   }, won ? 4600 : 1900);
 }
 function news(next) {   // what this night opened, or how close it came to the nearest goal
-  const n = $('#fresh'); n.replaceChildren(); const line = (pic, title, text) => { const d = document.createElement('div'), s = document.createElement('div'); s.innerHTML = `<strong>${title}</strong><span>${text}</span>`; d.append(pic, s); n.append(d); };
-  if (next) { const b = document.createElement('b'); b.textContent = g.night + 1; line(b, `Night ${g.night + 1}: ${NIGHTS[g.night].name}`, NIGHTS[g.night].text); } for (const q of reached) line(face(q), nameOf(q), opens(q)); if (n.children.length) return;
+  const n = $('#fresh'); n.replaceChildren(); const many = +!!next + reached.length > 2, line = (pic, title, text) => { const d = document.createElement('div'), s = document.createElement('div'); s.innerHTML = `<strong>${title}</strong><span>${text}</span>`; d.append(pic, s); n.append(d); };
+  if (next) { const b = document.createElement('b'); b.textContent = g.night + 1; many ? line(b, `Night ${g.night + 1}`, NIGHTS[g.night].name) : line(b, `Night ${g.night + 1}: ${NIGHTS[g.night].name}`, NIGHTS[g.night].text); } n.className = !many ? '' : +!!next + reached.length > 6 ? 'many lots' : 'many'; for (const q of reached) line(face(q), nameOf(q), !many ? opens(q) : q.who ? 'New person' : 'New weapon'); if (n.children.length) return;
   const near = Object.values(GOALS).filter(q => !save.done.includes(q.key)).map(q => [Math.min(q.of, q.now(g)) / q.of, q]).filter(([v]) => v >= .3).sort((a, b) => b[0] - a[0])[0]; if (near) { const q = near[1]; line(face(q), q.text, `This night: ${far(q, q.now(g))}. It opens: ${nameOf(q)}.`); n.lastChild.className = 'near'; }
 }
 const far = (q, v) => q.clock ? `you got to ${spoken(v)}` : `${Math.floor(v)} of ${q.of}`;
@@ -102,13 +102,13 @@ function title() {   // the picture behind the start page
   g = Rules.start({ seed: 7, who: save.who, night: save.night }); g.x = 15.9; g.y = 10.6; g.face = 2.2; const wide = innerWidth > 760; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 1.6 + i * .19, b = Rules.bug(g, i % 5 === 4 ? 'tiger' : i % 3 === 2 ? 'quick' : 'gnat', g.x + Math.cos(a) * r * 1.2, g.y + Math.sin(a) * r); b.dir = a + Math.PI + .5; } Draw.reset(g, wide ? 11.3 : 15.6, wide ? 10.2 : 13.5); mode = 'title';
 }
 function page(head, fill) { $('#page h2').textContent = head; $('#body').replaceChildren(); $('#body').className = fill === goalList ? 'goals' : 'help'; fill($('#body')); $('#start').hidden = true; $('#page').hidden = false; $('#page').scrollTop = 0; }
-function goalList(n) { for (const q of Object.values(GOALS)) { const done = save.done.includes(q.key), v = done ? q.of : save.best[q.key] || 0, d = document.createElement('div'), s = document.createElement('div'); d.className = done ? 'done' : ''; s.innerHTML = `<strong>${nameOf(q)}</strong><span>${q.text}</span>${done || q.of === 1 ? '' : `${bar(q, v)}<small>Best so far: ${v ? far(q, v) : 'nothing yet'}</small>`}`; d.append(face(q, 128), s); if (done) { const c = document.createElement('u'); c.textContent = 'Open'; d.append(c); } n.append(d); } }
+function goalList(n) { for (const q of Object.values(GOALS)) { const done = save.done.includes(q.key), v = done ? q.of : save.best[q.key] || 0, d = document.createElement('div'), s = document.createElement('div'); d.className = done ? 'done' : ''; s.innerHTML = `<strong>${nameOf(q)}</strong><span>${q.text}</span>${done || q.of === 1 ? '' : `${bar(q, v)}<small>${v ? `Best so far: ${far(q, v)}` : 'Nothing yet'}</small>`}`; d.append(face(q, 128), s); if (done) { const c = document.createElement('u'); c.textContent = 'Open'; d.append(c); } n.append(d); } }
 function helpList(n) { n.innerHTML = `<ul>${[TOUCH ? 'Drag anywhere to walk. Everything you own hits by itself.' : 'Walk with WASD, arrow keys, or drag. Everything you own hits by itself.', TOUCH ? 'Tap the blanket button to shake off the ones that sit on you. On a wet floor it makes you slide.' : 'Space shakes the blanket: it throws off the ones that sit on you. On a wet floor it makes you slide.', 'Standing water breeds more of them. Tip it over early to stay safe, or late for much more loot.', 'Red drops from full ones give your blood back.', 'Stand next to an old trunk for three seconds and you get a free pick. It will not be quiet.', 'A full weapon and its partner make a big form. The cards tell you which go together.', 'You can carry four weapons and three other things. The table fan counts as a weapon.', 'No good card? Three times a night you can ask for others, and twice you can skip and get some blood back.', 'Each sunrise opens the next night. There are seven.'].map(t => `<li>${t}</li>`).join('')}</ul>`; }
 $('#list').onclick = () => page('Goals', goalList); $('#help').onclick = () => page('How to play', helpList); $('#back').onclick = home;
 function noSigns() { signs = []; clearTimeout(goals.t); goals.t = 0; $('#goal').classList.remove('on'); }
 function home() { keep(); noSigns(); $('#end').hidden = $('#hud').hidden = $('#cards').hidden = $('#page').hidden = $('#leave').hidden = true; $('#news').classList.remove('on'); hint(''); now = []; title(); showNow(); menu(); $('#start').hidden = false; }
 function begin() {
-  Sound.start(); Sound.hush(false); g = Rules.start({ seed: Math.random() * 4294967296 >>> 0, who: save.who, night: save.night, shut: Nights.shut(save) }); Draw.reset(g); hudOld = ledOld = ''; now = []; reached = []; owed = 0; $('#start').hidden = $('#end').hidden = $('#cards').hidden = true; $('#hud').hidden = false; mode = 'play'; hint(''); $('#news').classList.remove('on'); if (g.night > 1) say(`Night ${g.night}: ${NIGHTS[g.night - 1].name}`, 5200, NIGHTS[g.night - 1].text); hud();
+  Sound.start(); Sound.hush(false); g = Rules.start({ seed: Math.random() * 4294967296 >>> 0, who: save.who, night: save.night, shut: Nights.shut(save) }); Draw.reset(g); hudOld = ledOld = ''; now = []; reached = []; owed = 0; pace.rest(); $('#start').hidden = $('#end').hidden = $('#cards').hidden = true; $('#hud').hidden = false; mode = 'play'; hint(''); $('#news').classList.remove('on'); if (g.night > 1) say(`Night ${g.night}: ${NIGHTS[g.night - 1].name}`, 5200, NIGHTS[g.night - 1].text); hud();
 }
 $('#go').onclick = begin; $('#again').onclick = begin; $('#other').onclick = $('#leave').onclick = home; $('#next').onclick = () => { save.night = Math.min(Nights.nightsOpen(save), g.night + 1); keep(); begin(); };
 function pause(on) { if (on && mode === 'play') { mode = 'pause'; say('Paused', 1e9); hint(TOUCH ? 'Tap to go on' : 'Press P or click to go on'); $('#leave').hidden = false; } else if (!on && mode === 'pause') { mode = 'play'; $('#news').classList.remove('on'); hint(''); $('#leave').hidden = true; } Sound.hush(mode === 'pause'); }
@@ -134,9 +134,9 @@ function coach() {
 }
 
 // ---------- main loop ----------
-let prev = 0, owed = 0, beat = 0, slow = 0, frames = 0; const frozen = () => mode === 'pause' || mode === 'cards';   // then the last picture simply stays: nothing trembles, and the graphics card rests
+const SPEED = /[?&]speed\b/.test(location.search); let prev = 0, owed = 0, beat = 0, work = 0, shown = 0; const pace = Pace(); const frozen = () => mode === 'pause' || mode === 'cards';   // then the last picture simply stays: nothing trembles, and the graphics card rests
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.1, (now - prev) / 1000); prev = now; if (!g) return;
+  requestAnimationFrame(frame); const dt = Math.min(.1, (now - prev) / 1000), from = performance.now(); prev = now; if (!g) return;
   if (mode === 'play') {
     owed = Math.min(owed + dt, Rules.DT * 4); const [mx, my] = push();
     while (owed >= Rules.DT && mode === 'play' && !g.choices) { owed -= Rules.DT; Draw.mark(); const s = wants && now - wants < 350; Rules.step(g, mx, my, s); if (s && g.shakeIn > Rules.SHAKE - .1) wants = 0; events(); }
@@ -145,7 +145,8 @@ function frame(now) {
     for (const b of g.bugs) { const sun = g.over === 'sunrise', d = sun ? Math.atan2(b.y - g.y, b.x - g.x) : Math.atan2(g.y - b.y, g.x - b.x) + Math.sin(Draw.time * 3 + b.ph) * .9, v = sun ? 4.5 : 1.6; b.mode = 'fly'; b.stun = 0; b.dir = d; b.x += Math.cos(d) * v * dt; b.y += Math.sin(d) * v * dt; } showClock(g.t, true);
   }
   if (!frozen()) Draw.frame(dt, mode, mode === 'play' ? owed / Rules.DT : 1); if (mode === 'play' && grip && !grip.mouse) Draw.joystick(grip); if ((beat += dt) > .1) { beat = 0; Sound.tick(g, mode === 'play', Draw.dawn); }
-  if (mode === 'play' && dt < .09) { slow += dt; if (++frames === 90) { if (slow / 90 > .0215) Draw.slower(); slow = 0; frames = 0; } }   // keeps it smooth on weak machines: fewer pixels
+  if (mode === 'play' && dt < .09) { const q = pace.feed(dt); if (q) Draw.quality(q); }
+  if (SPEED) { work += (performance.now() - from - work) * .03; if (now - shown > 1000) { shown = now; $('#speed').textContent = `${Math.round(1 / (pace.each || dt))} pictures a second, ${Draw.sharp}, ${work.toFixed(1)} ms work, ${g.bugs.length} mosquitoes`; } }   // open the page with ?speed to see how your phone is doing
 }
 function resize() { if (mode === 'wait') return; Draw.size(); if (frozen()) Draw.frame(0, mode, clamp(owed / Rules.DT, 0, 1)); } addEventListener('resize', resize);
 cv.addEventListener('contextrestored', () => { if (mode === 'wait') return; Draw.prepare(); ledOld = ''; resize(); if (!$('#start').hidden) menu(); });   // after sleep or a driver restart all prepared pictures are empty

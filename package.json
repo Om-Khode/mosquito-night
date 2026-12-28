@@ -1,1 +1,1 @@
-{ "name": "mosquito-night", "private": true, "scripts": { "test": "node --test test/rules.test.js test/gear.test.js test/nights.test.js test/week.test.js test/long.test.js test/page.test.js" } }
+{ "name": "mosquito-night", "private": true, "scripts": { "test": "node --test test/rules.test.js test/gear.test.js test/nights.test.js test/week.test.js test/long.test.js test/pace.test.js test/page.test.js" } }

@@ -75,7 +75,7 @@ h1 { font-weight: 900; font-size: clamp(50px, min(7.4vw, 11vh), 98px); line-heig
 .go:disabled { background: #2a3347; color: #93a0b8; box-shadow: none; cursor: default; }
 .quiet { padding: 15px 20px; font-weight: 600; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #ffffff4d; }
 .quiet:hover { background: #ffffff14; }
-#cards { background: #04070ea8; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; }
+#cards { background: #04070ea8; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center; gap: 18px; padding: 20px; }
 #cards h2 { text-align: center; text-wrap: balance; line-height: 1.15; font-weight: 800; font-size: clamp(24px, 3vw, 34px); letter-spacing: -.02em; }
 #more { display: flex; gap: 12px; }
 #more button { display: flex; align-items: baseline; gap: 9px; background: #0b1220; }
@@ -101,6 +101,8 @@ h1 { font-weight: 900; font-size: clamp(50px, min(7.4vw, 11vh), 98px); line-heig
 #end h2 { font-weight: 900; font-size: clamp(40px, 7vw, 68px); line-height: .95; letter-spacing: -.035em; margin-bottom: 10px; }
 #fresh { display: grid; gap: 8px; margin-bottom: 20px; }
 #fresh > div { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; background: #ffb7651f; box-shadow: inset 0 0 0 1.5px #ffb76580; }
+#fresh.many { grid-template-columns: 1fr 1fr; } #fresh.many > div { grid-template-columns: 44px 1fr; gap: 10px; padding: 5px 8px 5px 6px; } #fresh.many img, #fresh.many canvas, #fresh.many b { width: 44px; height: 44px; font-size: 28px; } #fresh.many strong { font-size: 16px; } #fresh.many span { font-size: 13.5px; margin-top: 0; }
+#speed { position: fixed; left: 10px; bottom: 6px; font-size: 13px; pointer-events: none; text-shadow: 0 1px 3px #000; }
 #fresh .near { background: #ffffff0f; box-shadow: none; }
 #fresh img, #fresh canvas { width: 64px; height: 64px; }
 #fresh b { width: 64px; height: 64px; display: grid; place-items: center; font-size: 38px; font-weight: 900; color: var(--bulb); }
@@ -152,10 +154,30 @@ h1 { font-weight: 900; font-size: clamp(50px, min(7.4vw, 11vh), 98px); line-heig
   #who { gap: 6px; } #who button { border-radius: 11px; padding: 1px; } #about { min-height: 112px; margin-bottom: 14px; } #about strong { font-size: 21px; } #start #about p { font-size: 16px; } #now { top: calc(56px + env(safe-area-inset-top)); font-size: 12.5px; }
   #by div { grid-template-columns: 28px 112px 1fr 40px; }
 }
-@media (max-width: 480px) {   /* phones held upright: how many you killed goes under the buttons, the sign of a surprise under that */
+@media (max-width: 480px) {   /* phones held upright: smaller text, so that each page fits on one screen */
+  html, body { font-size: 15px; }
+  /* how many you killed goes under the buttons, the sign of a surprise under that */
   #side { width: 74px; flex-wrap: wrap; gap: 5px 6px; } #kills { order: 1; flex: none; font-size: 16px; white-space: nowrap; } #kills small { display: inline; margin-left: 4px; }
   #now { left: 152px; right: 10px; top: calc(82px + env(safe-area-inset-top)); flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
-  #news { top: max(17%, 142px); } #leave { top: calc(max(17%, 142px) + 84px); }
+  #news { top: max(17%, 142px); font-size: 24px; } #news small { font-size: 15px; } #leave { top: calc(max(17%, 142px) + 84px); }
+  .go { font-size: 17px; padding: 12px 16px; } .quiet, #start .quiet { font-size: 14.5px; padding: 11px 8px; }
+  h1 { font-size: min(11.4vw, 50px); margin-bottom: 10px; } #start > div { padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); } #start p { font-size: 15px; margin-bottom: 10px; line-height: 1.35; }
+  #nights { margin-bottom: 8px; } #nights button { height: 42px; font-size: 16px; } #rule { min-height: 64px; margin-bottom: 6px; } #rule strong { font-size: 17px; } #start #rule p, #start #about p { font-size: 14.5px; line-height: 1.35; }
+  #who { margin-bottom: 8px; } #about { min-height: 88px; margin-bottom: 8px; } #about strong { font-size: 18px; } #about span { font-size: 14px; }
+  #cards { gap: 10px; padding: 10px 14px; } #cards h2 { font-size: 21px; } #row { gap: 8px; } #more button { font-size: 14px; padding: 9px 6px; } #more small { font-size: 13px; }
+  .card { grid-template-columns: 66px 1fr; column-gap: 12px; padding: 9px 12px 10px 10px; border-radius: 14px; } .card img { width: 66px; height: 66px; } .card strong { font-size: 17.5px; } .card span { font-size: 14.5px; line-height: 1.3; } .card em { font-size: 13px; line-height: 1.25; padding-top: 4px; } .card u i { width: 8px; height: 8px; }
+  #end { padding: 14px 20px; } #end h2 { font-size: 34px; margin-bottom: 6px; } #end p { font-size: 15px; line-height: 1.35; margin-bottom: 12px; }
+  #fresh { gap: 6px; margin-bottom: 12px; } #fresh > div { grid-template-columns: 46px 1fr; gap: 10px; padding: 5px 10px 5px 6px; } #fresh img, #fresh canvas, #fresh b { width: 46px; height: 46px; } #fresh b { font-size: 28px; } #fresh strong { font-size: 16px; } #fresh span { font-size: 14px; line-height: 1.3; margin-top: 1px; }
+  #nums { display: grid; grid-template-columns: 1.25fr .75fr 1.1fr 1fr; gap: 8px; margin-bottom: 12px; } #nums div { font-size: 12.5px; line-height: 1.25; } #nums b { font-size: 21px; margin-bottom: 2px; }
+  #by { gap: 3px; margin-bottom: 14px; } #by div { grid-template-columns: 26px 112px 1fr 36px; font-size: 14px; } #by img { width: 26px; height: 26px; } #by i { height: 7px; } #by div:nth-child(n+6), #fresh.many ~ #by div:nth-child(n+4), #fresh.lots ~ #by, #fresh.lots span { display: none; } #fresh.lots b, #fresh.lots img, #fresh.lots canvas { width: 38px; height: 38px; }
+  #end .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #next[hidden] + #again { grid-column: 1 / 3; }
+  #page { padding: 14px 20px; } #page h2 { font-size: 30px; margin-bottom: 10px; } #back { width: 100%; } .help ul { font-size: 14.5px; line-height: 1.35; gap: 8px; margin-bottom: 14px; }
+  .goals { gap: 6px; margin-bottom: 12px; } .goals > div { grid-template-columns: 46px 1fr; gap: 12px; min-height: 50px; } .goals img, .goals canvas { width: 46px; height: 46px; } .goals strong { font-size: 16px; } .goals span { font-size: 14px; } .goals .bar { height: 5px; margin: 4px 0 2px; } .goals small, .goals u { position: absolute; right: 0; top: 2px; font-size: 12.5px; }
 }
-@media (max-width: 350px) { #led { width: 90px; height: 28px; } }
+@media (max-width: 480px) and (min-height: 630px) {   /* room for a bit more */
+  html, body { font-size: 16px; } .card strong { font-size: 19px; } .card span { font-size: 15.5px; } .card em { font-size: 13.5px; } .card { padding: 11px 12px 12px 10px; }
+  #start p, #end p { font-size: 16px; } #start #rule p, #start #about p { font-size: 15.5px; } #rule strong { font-size: 18px; } #about strong { font-size: 19px; } #by { gap: 6px; } #by div { font-size: 15px; grid-template-columns: 26px 118px 1fr 38px; } #nums b { font-size: 23px; } #nums div { font-size: 13px; } #end h2 { font-size: 38px; }
+  .help ul { font-size: 15.5px; } .goals span { font-size: 14.5px; } #fresh span { font-size: 15px; }
+}
+@media (max-width: 350px) { .goals small { display: none; } #led { width: 90px; height: 28px; } }
 @media (max-height: 560px) and (min-width: 560px) { #news { top: 112px; } #news small { max-width: 23em; } #leave { top: 200px; } .card { min-height: 0; padding: 10px 14px; } .card img { width: 76px; height: 76px; } #cards { gap: 8px; } h1 { font-size: 46px; margin-bottom: 10px; } #start p { font-size: 15px; margin-bottom: 12px; } #nights button { height: 36px; } #rule { min-height: 0; margin-bottom: 8px; } #who { max-width: 360px; } #about { min-height: 0; } }

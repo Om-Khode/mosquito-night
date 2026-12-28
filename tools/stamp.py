@@ -3,7 +3,7 @@ Run it after changing any script or the style: python tools/stamp.py"""
 import hashlib, re
 from pathlib import Path
 HOME = Path(__file__).resolve().parent.parent
-FILES = "style.css people.js gear.js nights.js rules.js pics/pics.js draw.js sound.js app.js".split()
+FILES = "style.css people.js gear.js nights.js rules.js pics/pics.js pace.js draw.js sound.js app.js".split()
 
 def stamp():
     page = (HOME / "index.html").read_text(encoding="utf-8")
